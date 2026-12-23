@@ -2,7 +2,7 @@
    PLAY 의 유물은 가까이 들고 누를 때만 움직인다(장면은 bake3/play, 굽기/play.py 가 만든다). 의안 상자의 눈만 커서를 따라 움직인다 */
 (async()=>{
 const $=s=>document.querySelector(s),cv=$('#c'),out=cv.getContext('2d',{alpha:false}),Q=new URLSearchParams(location.search);
-const GU=window.GUEST;   // 환영의 잔(놀이판/guest.js). 따로 연 페이지에서만 있다
+const GU=window.GUEST;   // 환영의 잔(js/guest.js). 따로 연 페이지에서만 있다
 const calm=Q.has('still')||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const desktop=matchMedia('(min-width:900px) and (min-height:560px) and (hover:hover) and (pointer:fine)');
 const load=u=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=u}),json=async u=>(await fetch(u)).json();
