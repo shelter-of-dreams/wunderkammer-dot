@@ -56,6 +56,7 @@ const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노�
  met_454738:['goa',''],
  wellcome_L0058319:['uni',''],
  met_823123:['cab',''],
+ met_679525:['urania',''],
  met_188849:['sundial','펴면 팽팽해지는 실이 그림자를 드리워 시각을 알려 준다. 달밤에는 쓸모가 없지만, 촛불을 켜면 그림자가 생긴다.'],
  met_923639:['astrolabe','맨 앞의 별자리판이 한 바퀴 돌면 하루가 지난다. 그 밑에는 위도에 맞춰 갈아 끼우는 판이 겹쳐 있다.'],
  umnh_smilodon:['smilodon',''],
@@ -72,12 +73,15 @@ function fit(){if(!held)return;const F=held.F,narrow=innerWidth<=960,w=narrow?in
  hc.width=F.w*q;hc.height=F.h*q;hv.style.width=F.w*k+'px';hv.style.height=F.h*k+'px';hv.style.left=(w-F.w*k)/2+'px';hv.style.top=narrow?'0':'auto';hv.style.bottom=narrow?'auto':'0';show()}
 async function hold(id){const p=PLAY[id],me=++want;$('#note').textContent=p?.[1]||'';if(!p)return;if(p[0]=='eyes')return holdEyes(id,me);
  const[F,a,b,c,d]=await Promise.all([reel(),...['moon','lit'].flatMap(l=>[pic(p[0]+'_'+l),pic('shelf_'+l)])]);if(me!=want)return;
- held={n:p[0],oid:meta.objs.findIndex(o=>o?.id==id),F,o:F[p[0]],f:left[p[0]]?.f??F[p[0]].first,s:left[p[0]]?.s??0,dx:0,flip:0,busy:false,a:[a,c],shelf:[b,d]};hov=0;document.body.classList.add('held');fit();word();dirty=true}
+ const B=F[p[0]].ball&&await Promise.all(['moon','lit'].map(l=>pic(p[0]+'_ball_'+l)));if(me!=want)return;
+ held={B,n:p[0],oid:meta.objs.findIndex(o=>o?.id==id),F,o:F[p[0]],f:left[p[0]]?.f??F[p[0]].first,s:left[p[0]]?.s??0,dx:0,flip:0,busy:false,a:[a,c],shelf:[b,d]};hov=0;document.body.classList.add('held');fit();word();dirty=true}
 function putBack(){want++;if(!held)return;const o=held.o,n=o.states.length;if(o.keep)left[held.n]={s:held.s,f:held.busy?o.seq[o.states[(held.s+n-1)%n]].at(-1)[0]:held.f};   // 카메오는 마지막 표정이 남는다
  const n_=held.n,w=held.busy&&o.states[(held.s+n-1)%n];held=null;document.body.classList.remove('held');dirty=true;if(w)GU?.cut?.(n_,w)}   // cut: 움직이는 도중에 카드를 닫았다
 function word(){const w=held.o.states[held.s];if(!held.busy)hv.setAttribute('aria-label',$('#card h2').textContent+(w?', '+w:''))}   // 누르면 무엇이 되는지는 화면에 적지 않고 화면 낭독기에만 알린다
 function show(){if(held.eyes)return showEyes();const{F,o,n,a,shelf}=held,f=GU?.frame?.(held.n,held.f)??held.f,L=bright()?1:0,q=hc.width/F.w;hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hc.width,hc.height);hx.setTransform(q,0,0,q,0,0);hx.imageSmoothingEnabled=false;
- if(o.shelf)hx.drawImage(shelf[L],0,0);if(held.flip)hx.transform(-1,0,0,1,F.w,0);hx.drawImage(a[L],f%o.cols*F.w,Math.floor(f/o.cols)*F.h,F.w,F.h,held.flip?-held.dx:held.dx,0,F.w,F.h);if(o.hand&&f in o.hand)hand(o.dial,o.hand[f],bright()?['#2a1a12','#eccb72','#b07f30']:['#211a1c','#c3b184','#8a7550'])}
+ if(o.shelf)hx.drawImage(shelf[L],0,0);if(o.ball)ball(o.ball,held.B[L],held.dx);if(held.flip)hx.transform(-1,0,0,1,F.w,0);hx.drawImage(a[L],f%o.cols*F.w,Math.floor(f/o.cols)*F.h,F.w,F.h,o.ball?0:held.flip?-held.dx:held.dx,0,F.w,F.h);if(o.hand&&f in o.hand)hand(o.dial,o.hand[f],bright()?['#2a1a12','#eccb72','#b07f30']:['#211a1c','#c3b184','#8a7550'])}
+// 우라니아의 천구. 10분에 한 칸(72칸에 한 바퀴)이고 지금 시각이 지시봉 끝에 온다. 장면의 셋째 수(d)는 거기서 더 돌아간 칸
+function ball(b,im,d){const t=new Date,p=(t.getHours()%12*6+Math.floor(t.getMinutes()/10)+d)%b.n;hx.drawImage(im,p%b.cols*b.w,Math.floor(p/b.cols)*b.w,b.w,b.w,b.x,b.y,b.w,b.w)}
 // 바늘 하나. 시각은 보는 순간의 실제 시각
 function hand(m,dy,[ink,hi,lo]){const d=new Date,t=(d.getHours()%12+d.getMinutes()/60)/6*Math.PI,L=[],dot=(x,y,c)=>{hx.fillStyle=c;hx.fillRect(Math.round(x),Math.round(y),1,1)},P=(r,s)=>{const u=Math.sin(t)*r+Math.cos(t)*s,v=-Math.cos(t)*r+Math.sin(t)*s;return[m[0][0]*u+m[0][1]*v+m[0][2],m[1][0]*u+m[1][1]*v+m[1][2]+dy]};
  for(let r=-.34;r<.7;r+=.008){const w=r<-.22?.045:r<.12?.075:r<.5?.03:r<.6?.07:.7-r;for(let s=-w;s<=w;s+=.012)L.push([P(r,s),s])}
