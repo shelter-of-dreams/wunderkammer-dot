@@ -190,7 +190,7 @@ async function forward(piece){piece.querySelector('.tag').style.display='none';m
  await waitAdvance('복도로 들어가기');
  session.quiet=true;roomDoc().defaultView.Gramophone?.passage?.(true);
  await fadeTo({layer:2});
- for(let layer=3;layer<=6;layer++){await waitAdvance('다음 겹으로 들어가기');await fadeTo({layer})}
+ for(let layer=3;layer<=6;layer++){await waitAdvance('한 걸음 더 들어가기');await fadeTo({layer})}
  await waitAdvance('문 열기');
  if(!preview&&!dot.contentWindow.GUEST?.view?.())showAdvance('방을 준비하는 중…',false);
  await arrived();hideAdvance();cam={end:0};await run(1000,t=>cam.end=still?1:Math.round(smooth(t)*14)/14);cam={layer:7};paint();
@@ -204,8 +204,8 @@ async function reverse(cord){const piece=session.piece;
  else{for(let i=0;i<3;i++)await nextFrame();captureRoom();cam={end:2};paint()}
  dot.classList.remove('on');dot.style.opacity=cv.style.opacity='';dot.src='about:blank';cv.focus();
  if(!cord){await fadeTo({layer:7});await waitAdvance('문 닫기');cam={end:1};await run(1000,t=>cam.end=still?0:1-Math.round(smooth(t)*14)/14);cam={layer:6};paint();
-  for(let layer=5;layer>=2;layer--){await waitAdvance('다음 겹으로 돌아가기');await fadeTo({layer})}
-  await waitAdvance('원본 방으로 돌아가기');await fadeTo(room())}
+  for(let layer=5;layer>=2;layer--){await waitAdvance('한 걸음 뒤로');await fadeTo({layer})}
+  await waitAdvance('처음 방으로 돌아가기');await fadeTo(room())}
  roomDoc().defaultView.Gramophone?.passage?.(false);session.quiet=false;
  await wait(200);await run(1000,t=>cam.open=1-smooth(t));
  cam.key=(X,Y)=>keyIn(X(HOLE[0]),Y(HOLE[1]),1,1);await run(800,t=>cam.wood=t<1?Math.min(.999,1-smooth(t)):0);

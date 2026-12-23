@@ -115,7 +115,7 @@ window.GUEST={
    m.items.oMirror={title:'볼록 거울',date:'1480년 무렵',medium:'회반죽, 금칠, 볼록 유리',cm:54.5,museum_short:'The Metropolitan Museum of Art',licence:'Public domain (CC0, Met Open Access)'};
    m.items.oHow={title:'손님께',story:'사슴 잔을 비운 손님만 나갈 수 있다. 그만두려면 커튼 줄을 당길 것.',cm:'',date:'',medium:''}}
   v.a=c;return turn()},
- what(o){if(st.busy)return'';if(this.day&&o?.kind=='candle')return'꺼진 촛대';return{[NAIL]:'빈 못',oMirror:'거울 들여다보기',oHow:'안내 쪽지 읽기',oBell:'커튼을 닫고 돌아가기'}[o?.id]},
+ what(o){if(st.busy)return'';if(this.day&&o?.kind=='candle')return'불이 꺼진 초';return{[NAIL]:'벽에 박힌 못',oMirror:'거울 들여다보기',oHow:'안내 쪽지 읽기',oBell:'커튼을 닫고 돌아가기'}[o?.id]},
  click(o){if(st.busy)return true;if(o?.kind=='candle'&&!R.lit)seen(true);if(o?.id==NAIL||this.day&&o?.kind=='candle')return true;if(o?.id=='oBell'){curtain();return true}
   if(o?.id=='oMirror'){const f=st.open?2:0;R.left.mirror={s:0,f};info.then(I=>{I.mirror.seq={'거울 속 들여다보기':[[f+1,0]],'물러나 보기':[[f,0]]}});R.card('oMirror');$('#story').textContent=st.open?'등 뒤의 문이 비친다. 문이 열려 있고, 복도에는 낮빛이 들었다.':'등 뒤의 문이 비친다. 닫혀 있다.';out.hidden=!st.open;return true}
   out.hidden=true;if(o?.id=='oHow'){R.card('oHow');$('#card dl').textContent='';return true}},
@@ -142,10 +142,11 @@ window.GUEST={
   if(this.day){r.pics.mirror_lit=r.load(D+'mirror_day.png');sun=r.PLAY[SUN][1];r.PLAY[SUN][1]=SUNDAY}
   // 유물은 두고 간 모습 그대로 있다(keep). 가루를 타는 장면은 잇기.py
   const J=await r.json(D+'joined.json');stag=stags(F.stag,J);powdered=J.treated;F.stag=stag.bad;I.goa.keep=I.assay.keep=1;F.assay=empty(I.assay);F.cab=cabinet(F.cab);for(const l of['moon','lit'])r.pics['cab_'+l]=r.load(D+'note_cab_'+l+'.png');$('#note').setAttribute('aria-live','polite');for(const l of['moon','lit'])r.pics['stag_'+l]=r.load(D+'joined_stag_'+l+'.png');
-  // 고아석을 고를 까닭. data/ko.js 는 01 사이트의 복사본이라 여기서만 덧붙인다
-  const g=window.KO.items[GOA];g[2]=g[2].replace('약으로 마셨다.','약으로 마셨다. 베조아르처럼 독을 풀어 준다고 믿었다.');
+  // 고아석을 고를 까닭과 다듬은 카드 글. data/ko.js 는 01 사이트의 복사본이라 여기서만 바꾼다
+  const g=window.KO.items[GOA];g[2]=g[2].replace('약으로 마셨다.','약으로 마셨다. 베조아르처럼 해독 효과가 있다고 믿었다.').replace('호박,','호박(琥珀),');
+  const h=window.KO.items[ASSAY];h[2]=h[2].replace('땀을 흘린다는 말이 있었다.','표면에 물방울이 맺힌다고 믿었다.');const po=window.KO.items.met_196980;po[2]=po[2].replace('호박,','호박(琥珀),');
   r.PLAY[ASSAY]=['assay','사진: Wellcome Collection, CC BY 4.0'];
-  r.PLAY[ROOT]=['root','이 술에 담갔다는 것은 상상이다. 사진: Wellcome Collection, CC BY 4.0'];r.PLAY.oMirror=['mirror',''];
+  r.PLAY[ROOT]=['root','사진: Wellcome Collection, CC BY 4.0'];r.PLAY.oMirror=['mirror',''];
   this.view=()=>r.low;
   if(new URLSearchParams(location.search).has('in')){hall.classList.remove('on');return}   // 비밀 문으로 이미 걸어 들어온 손님(비밀문.js)
   const p=step('문','들어가기');await p;dark.style.opacity=1;hall.classList.remove('on');light=1;r.redraw();await dim(0,500);
