@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>왕관 열쇠와 비밀 문</title>
+<style>
+html,body{margin:0;height:100%;background:#0a0810;overflow:hidden}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+#dot{visibility:hidden}#dot.on{visibility:visible}
+#pass{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#pass.on{pointer-events:auto}
+</style></head><body>
+<iframe id="room" title="원본 호기심의 방" src="../wunderkammer/index.html"></iframe>
+<iframe id="dot" title="도트로 그린 호기심의 방"></iframe>
+<canvas id="pass" aria-hidden="true"></canvas>
+<script src="js/door.js"></script></body></html>
