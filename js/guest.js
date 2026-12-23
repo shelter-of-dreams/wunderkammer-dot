@@ -113,10 +113,11 @@ window.GUEST={
    for(const x of[c.getContext('2d'),dx])for(let l=0;l<2;l++){const y=l*m.H;for(let j=287;j<311;j++){const p=x.getImageData(134,y+j,1,1).data;x.fillStyle=`rgb(${p[0]},${p[1]},${p[2]})`;x.fillRect(119,y+j,14,1)}x.fillStyle='#141012';x.fillRect(124,y+289,3,3);x.fillStyle=l?'#d8b46a':'#96825a';x.fillRect(125,y+289,2,1)}
    for(let j=280;j<312;j++)for(let i=117;i<134;i++)if(v.id[j*m.W+i]==k)v.id[j*m.W+i]=0;for(let j=286;j<296;j++)for(let i=121;i<131;i++)v.id[j*m.W+i]||=n;
    m.items.oMirror={title:'볼록 거울',date:'1480년 무렵',medium:'회반죽, 금칠, 볼록 유리',cm:54.5,museum_short:'The Metropolitan Museum of Art',licence:'Public domain (CC0, Met Open Access)'};
-   m.items.oHow={title:'손님께',story:'사슴 잔을 비운 손님만 나갈 수 있다. 그만두려면 커튼 줄을 당길 것.',cm:'',date:'',medium:''}}
+   m.items.oHow={title:'손님께',story:'사슴 잔을 비워 아침을 맞은 손님만 나갈 수 있다. 그만두고 싶으면 커튼 줄을 당길 것.',cm:'',date:'',medium:''};
+   m.items.oBell={title:'커튼 줄',story:'아직 밤이다. 그래도 나가겠는가?',cm:'',date:'',medium:''}}
   v.a=c;return turn()},
  what(o){if(st.busy)return'';if(this.day&&o?.kind=='candle')return'불이 꺼진 초';return{[NAIL]:'벽에 박힌 못',oMirror:'거울 들여다보기',oHow:'안내 쪽지 읽기',oBell:'커튼을 닫고 돌아가기'}[o?.id]},
- click(o){if(st.busy)return true;if(o?.kind=='candle'&&!R.lit)seen(true);if(o?.id==NAIL||this.day&&o?.kind=='candle')return true;if(o?.id=='oBell'){curtain();return true}
+ click(o){if(st.busy)return true;ask.hidden=true;if(o?.kind=='candle'&&!R.lit)seen(true);if(o?.id==NAIL||this.day&&o?.kind=='candle')return true;if(o?.id=='oBell'){if(this.day)curtain();else{out.hidden=true;R.card('oBell');$('#card dl').textContent='';ask.hidden=false}return true}
   if(o?.id=='oMirror'){const f=st.open?2:0;R.left.mirror={s:0,f};info.then(I=>{I.mirror.seq={'거울 속 들여다보기':[[f+1,0]],'물러나 보기':[[f,0]]}});R.card('oMirror');$('#story').textContent=st.open?'등 뒤의 문이 비친다. 문이 열려 있고, 복도에는 낮빛이 들었다.':'등 뒤의 문이 비친다. 닫혀 있다.';out.hidden=!st.open;return true}
   out.hidden=true;if(o?.id=='oHow'){R.card('oHow');$('#card dl').textContent='';return true}},
  // 가루를 넣은 술은 뿔에 땀이 맺히지 않고, 술이 차오른 데서 멈춘다
@@ -124,7 +125,7 @@ window.GUEST={
  // 첫 힌트는 안내 쪽지다. 눈은 한 번 잠들었다 깬 뒤에야 다음에 만질 유물을 본다. 그 전과 문이 열린 뒤에는 커서만 따라본다
  target(){seen();const t=!st.slept||st.drained?null:st.treated?st.passed?STAG:ASSAY:st.cured||st.tested?GOA:st.rooted?ASSAY:ROOT;if(t)seat(t);return t},
  did(n,w){
-  if(n=='assay'&&w){const pour=w.startsWith('사슴');seen();st.horn=!pour?null:st.treated?'pale':'red';seen();gloom.textContent=pour&&!R.lit?'어두워서 뿔의 색이 보이지 않는다.':''}
+  if(n=='assay'&&w){const pour=w.startsWith('사슴');seen();st.horn=!pour?null:st.treated?'pale':'red';seen();gloom.textContent=pour&&!R.lit?'아직 밤이다. 어두워서 뿔의 색이 보이지 않는다.':''}
   if(n=='goa'&&w=='차 마시기'){st.cured=true;EYE.cure()}
   if(n=='goa'&&w==SCRAPE)scrape();
   if(n=='root'&&w.startsWith('잘린')&&st.slept)st.rooted=true;   // 깬 뒤에 잘린 자리를 들여다보면 의안은 감별 잔으로 넘어간다
@@ -153,5 +154,9 @@ window.GUEST={
   for(let i=5;i>=0;i--){light=i/6;if(!i)light=0;r.redraw();await wait(r.still?0:110)}}};
 const out=Object.assign(document.createElement('button'),{textContent:'열린 문으로 나가기',hidden:true});out.id='out';$('#card').append(out);
 document.head.append(Object.assign(document.createElement('style'),{textContent:'#card #out{position:static;display:block;margin-top:16px;font-size:22px}#card #out[hidden]{display:none}'}));
+// 밤에 커튼 줄을 당기면 한 번 묻는다. 낮에는 묻지 않는다. 닫기, Esc, 바깥을 눌러 카드를 닫는 것은 머무르기와 같다
+const ask=Object.assign(document.createElement('div'),{id:'ask',hidden:true,innerHTML:'<button>머무르기</button><button>나가기</button>'});$('#card').append(ask);
+document.head.append(Object.assign(document.createElement('style'),{textContent:'#card #ask{display:flex;gap:36px;margin-top:16px}#card #ask[hidden]{display:none}#card #ask button{position:static;font-size:22px}'}));
+ask.firstChild.onclick=()=>R.shut();ask.lastChild.onclick=()=>{if(st.busy)return;R.shut();curtain()};
 out.onclick=async()=>{if(st.busy)return;st.busy=true;if(home){R.shut();return home(false)}await dim(1,400);R.shut();leave(['문',5,4,3,2,1])};   // 방을 나와 돌아본 열린 문(낮). 6 은 닫힌 문이라 쓰지 않는다
 })();
