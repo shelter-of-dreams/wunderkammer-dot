@@ -4,6 +4,7 @@
 const $=s=>document.querySelector(s),cv=$('#c'),out=cv.getContext('2d',{alpha:false}),Q=new URLSearchParams(location.search);
 const GU=window.GUEST;   // 환영의 잔(놀이판/guest.js). 따로 연 페이지에서만 있다
 const calm=Q.has('still')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const desktop=matchMedia('(min-width:900px) and (min-height:560px) and (hover:hover) and (pointer:fine)');
 const load=u=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=u}),json=async u=>(await fetch(u)).json();
 const [meta,bones,names,data]=await Promise.all([json('img/meta.json'),json('img/bones.json'),json('data/names.json'),json('data/items.json')]);
 bones.objs.forEach((o,i)=>meta.objs[bones.first+i]=o);meta.views.bones=bones.view;   // 골격 서랍(굽기/drawer.py)
@@ -18,9 +19,9 @@ async function build(n){const a=await load(`img/${n}.png`),c=sheet(W,H),x=c.getC
 let cur=await view('room'),next=null,fade=1,hov=0,lit=Q.has('lit'),pan=0,box={},drag=null,dirty=true;view('case');
 const low=sheet(W,H),lx=low.getContext('2d'),big=sheet(1,1),bx=big.getContext('2d');
 function size(){const r=devicePixelRatio||1;cv.width=Math.round(innerWidth*r);cv.height=Math.round(innerHeight*r);
- const k=Math.max(cv.width/W,cv.height/H);box={k,w:cv.width/k,h:cv.height/k,r};big.width=W*Math.ceil(k);big.height=H*Math.ceil(k);dirty=true}
+ const k=(desktop.matches?Math.min:Math.max)(cv.width/W,cv.height/H);box={k,w:cv.width/k,h:cv.height/k,r};big.width=W*Math.ceil(k);big.height=H*Math.ceil(k);dirty=true}
 addEventListener('resize',()=>{size();fit()});size();
-const off=()=>[(W-box.w)*(.5+pan),(H-box.h)/2];                    // 좁은 화면에서는 옆으로 끌어서 본다
+const off=()=>[(W-box.w)*(.5+(box.w<W?pan:0)),(H-box.h)/2];                    // 좁은 화면에서는 옆으로 끌어서 본다
 function pick(e){const[ox,oy]=off(),y=Math.floor(oy+e.clientY*box.r/box.k),x0=Math.floor(ox+e.clientX*box.r/box.k),x=GU?.unslip?.(x0,y)??x0;let id=x<0||y<0||x>=W||y>=H?0:cur.id[y*W+x];
  if(!id)for(const n in cur.boxes){const b=cur.boxes[n];if(meta.objs[n].kind=='candle'&&x>=b[1]-3&&x<b[3]+3&&y>=b[2]-8&&y<b[4]+3)id=+n}   // 촛대는 가늘어서 둘레까지 누를 수 있게
  return{x,y,id}}
@@ -125,12 +126,13 @@ function draw(t){
  if(fade<1){lx.fillStyle='#0a0810';lx.globalAlpha=1-fade;lx.fillRect(0,0,W,H)}
  // 도트가 고르게 보이도록 정수배로 키운 다음 화면 크기로 맞춘다
  bx.imageSmoothingEnabled=false;bx.drawImage(GU?.see?.(low)??low,0,0,big.width,big.height);const[ox,oy]=off(),q=Math.ceil(box.k);
+ out.fillStyle='#0a0810';out.fillRect(0,0,cv.width,cv.height);
  out.imageSmoothingEnabled=q!=box.k;out.imageSmoothingQuality='high';out.drawImage(big,ox*q,oy*q,box.w*q,box.h*q,0,0,cv.width,cv.height)}
 let last=0,step=-1,busy=false;
 async function frame(ms){requestAnimationFrame(frame);if(ms-last<45||busy)return;const df=Math.min(1,Math.ceil((ms-last)/50)*.25);last=ms;
  if(next){fade-=df;dirty=true;if(fade<=0){const n=next;fade=0;busy=true;cur=await view(n);busy=false;next=null;pan=0;document.body.classList.toggle('case',n!='room');document.body.classList.toggle('bones',n=='bones');$('#back').textContent=n=='bones'?'서랍 닫기':'방으로 돌아가기'}}else if(fade<1){fade=Math.min(1,fade+df);dirty=true}
  const t=Math.floor(ms/170);if(lit&&!calm&&cur.flames.length&&t!=step)dirty=true;step=t;if(dirty){dirty=false;draw(t)}}
 requestAnimationFrame(frame);window.__dot={go,card,get held(){return held},get cur(){return cur.n},pick,meta};
-GU?.start({go,card,shut,PLAY,pics,reel,load,json,left,still:calm,redraw(){dirty=true},dark(){lit=false;dirty=true},set pan(v){pan=Math.max(-.5,Math.min(.5,v));dirty=true},get view(){return cur.n},get lit(){return lit},get low(){return low}});
+GU?.start({go,card,shut,PLAY,pics,reel,load,json,left,still:calm,redraw(){dirty=true},dark(){lit=false;dirty=true},set pan(v){pan=Math.max(-.5,Math.min(.5,v));dirty=true},get view(){return cur.n},get lit(){return lit},get low(){return low},get scale(){return box.k/box.r},get fitRoom(){return desktop.matches}});
 if(Q.get('view'))go(Q.get('view'));
 })();

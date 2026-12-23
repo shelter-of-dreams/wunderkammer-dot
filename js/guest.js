@@ -25,7 +25,7 @@ const home=new URLSearchParams(location.search).has('in')&&parent!==window&&pare
 async function leave(list){st.busy=true;for(const n of list){const p=step(n,n==1?'다시 들어가기':'나가기');await dim(0,240);await p;await dim(1,240)}location.reload()}
 // 닫힌 커튼 두 자락이 양쪽에서 들어와 가운데서 만난다. 그림은 굽기/hand_closed.py (위에서부터 낮, 달빛, 촛불)
 async function curtain(){st.busy=true;const w=720,h=450,c=w/2,im=await R.pics.closed,y=h*(window.GUEST.day?0:R.lit?2:1);drape.width=w;drape.height=h;const x=drape.getContext('2d');
- drape.style.objectFit='cover';drape.style.imageRendering='pixelated';drape.classList.add('on');
+ drape.style.objectFit=R.fitRoom?'contain':'cover';drape.style.imageRendering='pixelated';drape.classList.add('on');
  for(let k=2;k<=24;k+=R.still?22:1){x.clearRect(0,0,w,h);const e=k*15;x.drawImage(im,0,y,c,h,e-c,0,c,h);x.drawImage(im,c,y,c,h,w-e,0,c,h);await wait(45)}
  await wait(500);await dim(1,400);drape.classList.remove('on');home?home(true):leave([1])}
 async function sleep(){st.busy=true;await wait(700);await dim(1,2600);R.shut();R.dark();night();EYE.set(1);R.left.cameo={s:0,f:20};st.cured=st.drained=false;reels.stag=stag.bad;R.left.stag={s:1,f:8};R.go('case');for(let i=0;i<40&&R.view!='case';i++)await wait(100);await wait(900);
@@ -82,7 +82,7 @@ async function opened(){if(st.opening)return;st.opening=st.busy=true;await wait(
 // 휴대폰은 그 유물이 보이도록 방을 옆으로 밀고, 위 칸 유물이면 상자와 카드를 아래로, 아래 칸 유물이면 위로 보낸다. 숫자 64 40 232 316 은 room.js 의 BX BY 와 상자 크기
 let seated=null;
 const gloom=Object.assign(document.createElement('p'),{id:'gloom'});gloom.setAttribute('aria-live','polite');$('#card h2').after(gloom);
-function seat(id){seated=id;const h=$('#held'),c=$('#card'),iw=innerWidth,ih=innerHeight,z=Math.max(iw/720,ih/450),X=x=>iw/2+(x-360)*z,Y=y=>ih/2+(y-225)*z;let k=h.offsetWidth/360;
+function seat(id){seated=id;const h=$('#held'),c=$('#card'),iw=innerWidth,ih=innerHeight,z=R.scale,X=x=>iw/2+(x-360)*z,Y=y=>ih/2+(y-225)*z;let k=h.offsetWidth/360;
  h.style.clipPath='inset(10% 17% 4.5% 17%)';   // 상자 둘레의 빈 곳은 뒤의 유물이 눌리게
  if(iw>960){const l=X(288)+4,r=l+232*k+8;h.style.left=l-64*k+'px';Object.assign(c.style,{top:'auto',bottom:'26px',right:'20px',transform:'none',width:Math.min(430,iw-20-r)+'px',maxHeight:ih-26-Y(176)-12+'px'});return}
  const b=BOX[id],w=iw/z;if(w<719)R.pan=((b[0]+b[2])/2-w/2)/(720-w)-.5;

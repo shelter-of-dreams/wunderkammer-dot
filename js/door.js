@@ -20,11 +20,17 @@ if(!preview){
  document.documentElement.append(host);
 }
 const dot=root.querySelector('#dot'),cv=root.querySelector('#pass'),x=cv.getContext('2d'),P='img/door/';
+cv.tabIndex=-1;
+const veil=document.createElement('div'),advance=document.createElement('button'),hint=document.createElement('span');
+veil.style.cssText='position:fixed;inset:0;background:#0a0810;opacity:0;pointer-events:none';
+advance.type='button';advance.style.cssText='position:fixed;inset:0;width:100%;height:100%;display:none;align-items:flex-end;justify-content:center;pointer-events:auto;cursor:pointer;border:0;background:transparent;padding:0 0 28px;color:#ead9b0;font:15px/1.5 system-ui,sans-serif';
+hint.style.cssText='padding:6px 16px;background:rgba(16,12,10,.78);border:1px solid #9a8054;text-shadow:0 1px 2px #000';
+advance.append(hint);(preview?document.body:root).append(veil,advance);
 const load=u=>new Promise((r,e)=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>e(new Error(u));i.src=new URL(u,base)});
 const twice=i=>{const c=document.createElement('canvas');c.width=1440;c.height=900;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(i,0,0,1440,900);return c};   // 도트 하나 = 2점
 const smooth=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t)),lerp=(a,b,t)=>a+(b-a)*t,part=(t,a,b)=>smooth((t-a)/(b-a));
 const HOLE=[57,115.6],S0=1000/345;
-let I={},busy=false,rate=1,cam=null,V=null,pic=null;
+let I={},busy=false,cam=null,V=null,pic=null;
 
 /* ---- 자리 ---- */
 function measure(){const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1);cv.width=w*d;cv.height=h*d;
@@ -78,6 +84,7 @@ const stage=(im,a=1)=>{x.globalAlpha=a;x.imageSmoothingEnabled=V.Z%1!==0;x.drawI
 /* ---- 한 장면 그리기 ---- */
 // 원본 방은 복도에서도 숨기지 않는다(그림이 화면을 다 덮는다). 숨겼다가 크게 키운 채 다시 켜면 브라우저가 방을 처음부터 다시 그리느라 멎는다
 function paint(){if(!cam)return;const c=cam;x.setTransform(V.d,0,0,V.d,0,0);x.clearRect(0,0,V.w,V.h);
+ if(c.layer!=null)return stage(I.still[c.layer]);
  if(c.end!=null)return finish(c);
  const n=Math.round((15-(c.z??9e9))/330),near=n>=0&&n<=4?Math.abs(15-330*n-c.z):99;if(near<.01)return stage(I.still[n+2]);
  const z=c.z??V.z0,A=anchor(z),u=1000*V.Z/z,X=v=>A[0]+v*u,Y=v=>A[1]+(150-v)*u;
@@ -97,7 +104,10 @@ function finish(c){   // 끝 문이 도트 칸에 맞춰 뚝뚝 열리고, 문�
    const q=Math.cos(c.end*Math.PI),w=Math.max(2,Math.round(Math.abs(q)*192)*2);if(q>0)px(I.still[6],528,130,384,736,528,130,w,736);else px(I.still[7],104,130,384,736,488-w+2*Math.round(20*(1+q)),130,w,736);
    x.fillStyle=`rgba(16,9,5,${Math.round(Math.sin(c.end*Math.PI)*4)/8})`;x.fillRect(q>0?528:488-w+2*Math.round(20*(1+q)),130,w,736)}}
  else{const t=c.end-1,r=345/lerp(345,15,t);x.save();x.translate(720,432);x.scale(r,r);x.drawImage(I.still[7],-720,-432);x.restore();
-  x.beginPath();x.rect(720-192*r,432-302*r,384*r,736*r);x.clip();x.drawImage(I.room,0,0,720,450,-2*Math.round(52*(1-t)),2*Math.round(1-t),1440,900)}
+  x.beginPath();x.rect(720-192*r,432-302*r,384*r,736*r);x.clip();
+  const fit=lerp(1,V.s/Z,smooth(t));
+  x.fillStyle='#0a0810';x.fillRect(720-192*r,432-302*r,384*r,736*r);
+  x.drawImage(I.room,0,0,720,450,720*(1-fit)-2*Math.round(52*(1-t)),450*(1-fit)+2*Math.round(1-t),1440*fit,900*fit)}
  x.restore()}
 
 /* ---- 차례 ---- */
@@ -105,19 +115,41 @@ let session=null,returning=false;
 function scheduled(next){
  const id=session;
  return new Promise((resolve,reject)=>next(()=>id===session?resolve():reject('cancelled')))}
-const wait=ms=>scheduled(done=>setTimeout(done,ms/rate));
+const wait=ms=>scheduled(done=>setTimeout(done,ms));
 const nextFrame=()=>scheduled(requestAnimationFrame);
+function hideAdvance(){advance.style.display='none';advance.disabled=false}
+function showAdvance(label,enabled=true){hint.textContent=label;advance.disabled=!enabled;advance.style.display='flex';advance.style.cursor=enabled?'pointer':'wait';if(enabled)advance.focus({preventScroll:true})}
+function waitAdvance(label){
+ const id=session;
+ return new Promise((resolve,reject)=>{
+  const clear=()=>{id.advance=id.cancelAdvance=null;hideAdvance()};
+  id.advance=()=>{clear();cv.focus({preventScroll:true});resolve()};
+  id.cancelAdvance=()=>{clear();reject('cancelled')};
+  showAdvance(label)
+ })}
+advance.addEventListener('click',()=>session?.advance?.());
+advance.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()});
+// The corridor is a sequence of still pictures. Only the dark veil animates, so the room never zooms past the guest.
+async function fadeTo(scene){
+ veil.style.transition=still?'none':'opacity 150ms ease';veil.style.opacity='1';await wait(still?0:180);
+ cam=scene;paint();veil.style.opacity='0';await wait(still?0:180)
+}
+function captureRoom(){
+ const G=dot.contentWindow.GUEST?.view?.();if(!G||!G.getContext('2d').getImageData(360,300,1,1).data[3])return;
+ const snapshot=document.createElement('canvas');snapshot.width=720;snapshot.height=450;snapshot.getContext('2d').drawImage(G,0,0);I.room=snapshot
+}
 function reset(){
  const old=session;if(!old)return;
- session=null;busy=returning=false;cam=V=null;
+ session=null;busy=returning=false;cam=V=null;old.cancelAdvance?.();hideAdvance();veil.style.transition='none';veil.style.opacity='0';
  dot.classList.remove('on');cv.classList.remove('on');dot.style.opacity=cv.style.opacity='';
  dot.onload=null;if(dot.hasAttribute('src'))dot.removeAttribute('src');
  cv.width=0;
+ if(old.quiet)roomDoc().defaultView.Gramophone?.passage?.(false);
  if(!old.restore)return;
  old.restore();old.piece.focus({preventScroll:true})}
 async function begin(piece){
  if(busy||roomDoc().body.classList.contains('zoomed'))return;
- const id=session={piece};busy=true;rate=1;
+ const id=session={piece};busy=true;
  try{
   await prepare();if(session!==id)return;
   if(!preview){
@@ -140,12 +172,12 @@ async function back(cord){
  const id=session;returning=true;
  try{await reverse(cord)}catch(err){if(session===id)reset()}}
 
-function run(ms,f){if(still){f(1);paint();return wait(260)}const id=session;return new Promise((done,reject)=>{let t=0,l=performance.now();(function tick(n){if(session!==id)return reject("cancelled");try{t+=Math.min(60,Math.max(0,n-l))*rate/ms;l=n;f(Math.min(1,t));paint();t<1?requestAnimationFrame(tick):done()}catch(err){reject(err)}})(l)})}
+function run(ms,f){if(still){f(1);paint();return wait(260)}const id=session;return new Promise((done,reject)=>{let t=0,l=performance.now();(function tick(n){if(session!==id)return reject("cancelled");try{t+=Math.min(60,Math.max(0,n-l))/ms;l=n;f(Math.min(1,t));paint();t<1?requestAnimationFrame(tick):done()}catch(err){reject(err)}})(l)})}
 async function arrived(){if(preview)return;
  const deadline=performance.now()+90000;
  while(!dot.contentWindow.GUEST?.view?.()){if(performance.now()>deadline)throw Error('late');await scheduled(done=>setTimeout(done,50))}
  dot.onload=null}
-async function forward(piece){rate=1;piece.querySelector('.tag').style.display='none';measure();
+async function forward(piece){piece.querySelector('.tag').style.display='none';measure();
  const im=piece.querySelector('img').getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height};
  cv.classList.add('on');frame.inert=true;cam={line:0,wood:0,open:0};if(preview)dot.src=GO;cv.focus?.();
  await run(2600,t=>cam.line=t);await wait(200);
@@ -155,29 +187,32 @@ async function forward(piece){rate=1;piece.querySelector('.tag').style.display='
  await run(420,t=>cam.key=(X,Y)=>keyIn(X(HOLE[0]),Y(HOLE[1]),1,smooth(t)));
  await run(900,t=>cam.wood=Math.max(.001,smooth(t)));cam.key=null;await wait(160);
  await run(1100,t=>cam.open=smooth(t));
- frame.style.willChange='transform';await run(2700,t=>cam.z=lerp(V.z0,15,smooth(t)));
- for(let j=0;j<4;j++){await wait(still?300:120);await run(1500,t=>cam.z=15-330*(j+smooth(t)))}
- await wait(420);await arrived();await run(1100,t=>cam.end=still?1:Math.round(smooth(t)*14)/14);
- await wait(500);{const G=dot.contentWindow.GUEST?.view?.();if(G?.getContext('2d').getImageData(360,300,1,1).data[3])I.room=G}   // 놀이에만 있는 유물까지 든 지금의 방
- await run(1700,t=>cam.end=1+smooth(t));
+ await waitAdvance('복도로 들어가기');
+ session.quiet=true;roomDoc().defaultView.Gramophone?.passage?.(true);
+ await fadeTo({layer:2});
+ for(let layer=3;layer<=6;layer++){await waitAdvance('다음 겹으로 들어가기');await fadeTo({layer})}
+ await waitAdvance('문 열기');
+ if(!preview&&!dot.contentWindow.GUEST?.view?.())showAdvance('방을 준비하는 중…',false);
+ await arrived();hideAdvance();cam={end:0};await run(1000,t=>cam.end=still?1:Math.round(smooth(t)*14)/14);cam={layer:7};paint();
+ await waitAdvance('방으로 들어가기');captureRoom();await fadeTo({end:2});
  dot.classList.add('on');cv.classList.remove('on');cam=null;frame.style.transform='';x.clearRect(0,0,V.w,V.h);dot.focus()}
 /* 돌아오는 길: 온 길을 거꾸로. cord 는 커튼 줄을 당겨 그만둔 때로, 복도 없이 원본 방의 열린 문 앞에서 깬다 */
-async function reverse(cord){const piece=session.piece;rate=1;
+async function reverse(cord){const piece=session.piece;
  frame.style.transform='';measure();const im=piece.querySelector('img').getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height};cv.classList.add('on');
- const k0=[V.key.x+V.key.w/2,V.key.y],h=V.key.h,room=()=>{cam={line:1,wood:1,open:1}};
- if(cord){room();paint();cv.style.opacity=0;await run(900,t=>{dot.style.opacity=1-t;cv.style.opacity=t})}
- else{for(let i=0;i<3;i++)await nextFrame();const G=dot.contentWindow.GUEST?.view?.();if(G)I.room=G;cam={end:2};paint()}
+ const k0=[V.key.x+V.key.w/2,V.key.y],h=V.key.h,room=()=>({line:1,wood:1,open:1});
+ if(cord){cam=room();paint();cv.style.opacity=0;await run(900,t=>{dot.style.opacity=1-t;cv.style.opacity=t})}
+ else{for(let i=0;i<3;i++)await nextFrame();captureRoom();cam={end:2};paint()}
  dot.classList.remove('on');dot.style.opacity=cv.style.opacity='';dot.src='about:blank';cv.focus();
- if(!cord){await run(1500,t=>cam.end=2-smooth(t));await wait(300);await run(1000,t=>cam.end=still?0:1-Math.round(smooth(t)*14)/14);await wait(250);
-  room();cam.z=-1305;for(let j=4;j>0;j--){await run(1300,t=>cam.z=15-330*(j-smooth(t)));await wait(still?300:100)}
-  await run(2500,t=>cam.z=lerp(15,V.z0,smooth(t)))}
- delete cam.z;await wait(200);await run(1000,t=>cam.open=1-smooth(t));
+ if(!cord){await fadeTo({layer:7});await waitAdvance('문 닫기');cam={end:1};await run(1000,t=>cam.end=still?0:1-Math.round(smooth(t)*14)/14);cam={layer:6};paint();
+  for(let layer=5;layer>=2;layer--){await waitAdvance('다음 겹으로 돌아가기');await fadeTo({layer})}
+  await waitAdvance('원본 방으로 돌아가기');await fadeTo(room())}
+ roomDoc().defaultView.Gramophone?.passage?.(false);session.quiet=false;
+ await wait(200);await run(1000,t=>cam.open=1-smooth(t));
  cam.key=(X,Y)=>keyIn(X(HOLE[0]),Y(HOLE[1]),1,1);await run(800,t=>cam.wood=t<1?Math.min(.999,1-smooth(t)):0);
  await run(400,t=>cam.key=(X,Y)=>keyIn(X(HOLE[0]),Y(HOLE[1]),1,1-smooth(t)));await run(480,t=>cam.key=(X,Y)=>keyIn(X(HOLE[0]),Y(HOLE[1]),1-smooth(t),0));
  await run(1000,t=>{const e=1-smooth(t);cam.key=(X,Y)=>keyAt(lerp(k0[0],X(HOLE[0]),e),lerp(k0[1],Y(HOLE[1])-h,e)-Math.sin(t*Math.PI)*9*V.s,Math.sin(e*Math.PI)*.22)});
  piece.style.visibility='';cam.key=null;await run(1500,t=>cam.line=1-t);
  reset()}
-cv.onclick=()=>rate=3;                                     // 지나가는 동안 누르면 걸음이 빨라진다
 addEventListener('keydown',e=>{if(e.key==='Escape'&&busy){if(preview)return location.reload();e.preventDefault();e.stopImmediatePropagation();reset()}},true);
 addEventListener('resize',()=>{if(!busy||!V||!cam)return;const k=V.key,o=V;frame.style.transform='';measure();V.key={x:V.tx+(k.x-o.tx)/o.s*V.s,y:V.ty+(k.y-o.ty)/o.s*V.s,w:k.w/o.s*V.s,h:k.h/o.s*V.s};paint()});
 
