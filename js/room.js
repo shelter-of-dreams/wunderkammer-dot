@@ -58,6 +58,7 @@ const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노�
  met_823123:['cab',''],
  met_679525:['urania',''],
  met_207039:['cox',''],
+ met_193606:['globe',''],
  met_188849:['sundial','펴면 팽팽해지는 실이 그림자를 드리워 시각을 알려 준다. 달밤에는 쓸모가 없지만, 촛불을 켜면 그림자가 생긴다.'],
  met_923639:['astrolabe','맨 앞의 별자리판이 한 바퀴 돌면 하루가 지난다. 그 밑에는 위도에 맞춰 갈아 끼우는 판이 겹쳐 있다.'],
  umnh_smilodon:['smilodon',''],
@@ -75,14 +76,24 @@ function fit(){if(!held)return;const F=held.F,narrow=innerWidth<=960,w=narrow?in
 async function hold(id){const p=PLAY[id],me=++want;$('#note').textContent=p?.[1]||'';if(!p)return;if(p[0]=='eyes')return holdEyes(id,me);
  const[F,a,b,c,d]=await Promise.all([reel(),...['moon','lit'].flatMap(l=>[pic(p[0]+'_'+l),pic('shelf_'+l)])]);if(me!=want)return;
  const B=F[p[0]].ball&&await Promise.all(['moon','lit'].map(l=>pic(p[0]+'_ball_'+l)));if(me!=want)return;
- held={B,n:p[0],oid:meta.objs.findIndex(o=>o?.id==id),F,o:F[p[0]],f:left[p[0]]?.f??F[p[0]].first,s:left[p[0]]?.s??0,dx:0,flip:0,busy:false,a:[a,c],shelf:[b,d]};hov=0;document.body.classList.add('held');fit();word();dirty=true}
+ const K=F[p[0]].sky&&await Promise.all(['moon','lit'].map(l=>Promise.all(['ball','hand','sun'].map(q=>pic(p[0]+'_'+q+'_'+l)))));if(me!=want)return;
+ held={B,K,day:0,year:0,n:p[0],oid:meta.objs.findIndex(o=>o?.id==id),F,o:F[p[0]],f:left[p[0]]?.f??F[p[0]].first,s:left[p[0]]?.s??0,dx:0,flip:0,busy:false,a:[a,c],shelf:[b,d]};hov=0;document.body.classList.add('held');fit();word();dirty=true}
 function putBack(){want++;if(!held)return;const o=held.o,n=o.states.length;if(o.keep)left[held.n]={s:held.s,f:held.busy?o.seq[o.states[(held.s+n-1)%n]].at(-1)[0]:held.f};   // 카메오는 마지막 표정이 남는다
  const n_=held.n,w=held.busy&&o.states[(held.s+n-1)%n];held=null;document.body.classList.remove('held');dirty=true;if(w)GU?.cut?.(n_,w)}   // cut: 움직이는 도중에 카드를 닫았다
 function word(){const w=held.o.states[held.s];if(!held.busy)hv.setAttribute('aria-label',$('#card h2').textContent+(w?', '+w:''))}   // 누르면 무엇이 되는지는 화면에 적지 않고 화면 낭독기에만 알린다
-function show(){if(held.eyes)return showEyes();const{F,o,n,a,shelf}=held,f=GU?.frame?.(held.n,held.f)??held.f,L=bright()?1:0,q=hc.width/F.w;hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hc.width,hc.height);hx.setTransform(q,0,0,q,0,0);hx.imageSmoothingEnabled=false;
- if(o.shelf)hx.drawImage(shelf[L],0,0);if(o.ball)ball(o.ball,held.B[L],held.dx);if(held.flip)hx.transform(-1,0,0,1,F.w,0);hx.drawImage(a[L],f%o.cols*F.w,Math.floor(f/o.cols)*F.h,F.w,F.h,o.ball?0:held.flip?-held.dx:held.dx,0,F.w,F.h);if(o.hand&&f in o.hand)hand(o.dial,o.hand[f],bright()?['#2a1a12','#eccb72','#b07f30']:['#211a1c','#c3b184','#8a7550']);if(o.clock)hands(o.clock,held.dx,bright()?['#3a2a26','#8a4a18']:['#2e2a34','#685450'])}
+function show(){if(held.eyes)return showEyes();const{F,o,n,a,shelf}=held,S=o.sky&&heaven(o.sky),f=S?.f??GU?.frame?.(held.n,held.f)??held.f,L=bright()?1:0,q=hc.width/F.w;hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hc.width,hc.height);hx.setTransform(q,0,0,q,0,0);hx.imageSmoothingEnabled=false;
+ if(o.shelf)hx.drawImage(shelf[L],0,0);if(o.ball)ball(o.ball,held.B[L],held.dx);S?.under(held.K[L]);if(held.flip)hx.transform(-1,0,0,1,F.w,0);hx.drawImage(a[L],f%o.cols*F.w,Math.floor(f/o.cols)*F.h,F.w,F.h,o.ball?0:held.flip?-held.dx:held.dx,0,F.w,F.h);if(o.hand&&f in o.hand)hand(o.dial,o.hand[f],bright()?['#2a1a12','#eccb72','#b07f30']:['#211a1c','#c3b184','#8a7550']);S?.over(held.K[L]);if(o.clock)hands(o.clock,held.dx,bright()?['#3a2a26','#8a4a18']:['#2e2a34','#685450'])}
 // 우라니아의 천구. 10분에 한 칸(72칸에 한 바퀴)이고 지금 시각이 지시봉 끝에 온다. 장면의 셋째 수(d)는 거기서 더 돌아간 칸
 function ball(b,im,d){const t=new Date,p=(t.getHours()%12*6+Math.floor(t.getMinutes()/10)+d)%b.n;hx.drawImage(im,p%b.cols*b.w,Math.floor(p/b.cols)*b.w,b.w,b.w,b.x,b.y,b.w,b.w)}
+// 천구의의 하늘(굽기/play_globe.py). 별과 해와 시각판의 바늘이 지금 날짜와 시각에 놓인다. held.day 는 하루, held.year 는 한 해에서 지나간 몫(0~1)
+const RAD=Math.PI/180,mod=(a,n)=>(a%n+n)%n;
+function heaven(K){const t=new Date,n=t/864e5-10957.5,g=(357.528+.9856003*n)*RAD,sun=280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g),h=t.getHours()+t.getMinutes()/60,   // sun 해의 황경(도)
+ eq=l=>[Math.atan2(Math.sin(l*RAD)*Math.cos(23.44*RAD),Math.cos(l*RAD))/RAD,Math.asin(Math.sin(l*RAD)*Math.sin(23.44*RAD))],                          // 황경 -> 적경(도), 적위
+ b=mod(Math.round((eq(sun)[0]+(h-12)*15+held.day*360)/5),K.n),m=mod(Math.floor((h+held.day*24)*3),K.n),[a,d]=eq(sun+held.day+held.year*360),H=(b*5-a)*RAD,
+ v=[0,1,2].map(i=>Math.cos(d)*(Math.cos(H)*K.south[i]-Math.sin(H)*K.east[i])+Math.sin(d)*K.pole[i]),cell=(im,i,w,x,y)=>hx.drawImage(im,i%K.cols*w,Math.floor(i/K.cols)*w,w,w,x,y,w,w);
+ return{f:Math.floor(held.year*72)%6,under([ball,,su]){cell(ball,b,K.w,K.x,K.y);if(v[2]>.06)hx.drawImage(su,(v[2]>.75?0:v[2]>.5?1:v[2]>.28?2:3)*K.sun,0,K.sun,K.sun,Math.floor(K.c[0]+v[0]*K.r)-5,Math.floor(K.c[1]-v[1]*K.r)-5,K.sun,K.sun)},over([,hand]){cell(hand,m,K.hand.w,K.hand.x,K.hand.y)}}}
+// 처음과 끝은 천천히. 한 바퀴를 돌면 지금으로 돌아온다
+async function spin(g,k){if(calm){g[k]=.5;show();await wait(1200)}else for(const T=k=='day'?7000:9000,t0=performance.now(),e=.12;held==g;){const u=Math.min(1,(performance.now()-t0)/T);if(u==1)break;g[k]=(u<e?u*u/2/e:u>1-e?1-e-(1-u)**2/2/e:u-e/2)/(1-e);show();await new Promise(requestAnimationFrame)}g[k]=0;if(held==g)show()}
 // 전차 시계의 두 바늘. 긴 것이 분, 짧고 굵은 것이 시. X Y 는 바늘의 축, d 는 전차가 굴러간 칸
 function hands([X,Y],d,[ink,red]){const t=new Date,m=t.getMinutes()/60,h=(t.getHours()%12+m)/12,p=(a,b,c)=>{hx.fillStyle=c;hx.fillRect(X+a+d,Y+b,1,1)};
  for(const[a,n,k]of[[m,13,red],[h,8,ink]]){const u=Math.sin(a*2*Math.PI),v=-Math.cos(a*2*Math.PI),w=Math.abs(v)>.7;for(let i=-2;i<=n;i++){const A=Math.round(u*i),B=Math.round(v*i);p(A,B,k);if(k==ink&&i>2&&i<7)p(A+w,B+!w,k)}}
@@ -120,7 +131,7 @@ function eye([cx,cy,r],[gx,gy],C,I,i){const gz=Math.sqrt(1-gx*gx-gy*gy),l=Math.h
   dot(a,b,c)}
  const h=Math.round(r*.36);for(const[a,b]of[[0,0],[1,0],[0,1],[1,1],[2,0],[-1,1]])dot(a-h,b-h-2,C.glint[0])}
 hv.onclick=async()=>{const g=held;if(!g||g.busy)return;if(g.eyes)return stare();const w=g.o.states[g.s],q=g.o.seq[w];g.busy=true;g.s=(g.s+1)%g.o.states.length;word();
- for(const[f,ms,dx=0,flip=0]of calm?[...g.o.still?.[w]??[],q.at(-1)]:q){if(held!=g)return;g.f=f;g.dx=dx;g.flip=flip;show();if(ms)await new Promise(r=>setTimeout(r,ms))}if(held==g){g.busy=false;word();GU?.did(g.n,w)}};
+ if(g.o.sky)await spin(g,g.s?'day':'year');else for(const[f,ms,dx=0,flip=0]of calm?[...g.o.still?.[w]??[],q.at(-1)]:q){if(held!=g)return;g.f=f;g.dx=dx;g.flip=flip;show();if(ms)await new Promise(r=>setTimeout(r,ms))}if(held==g){g.busy=false;word();GU?.did(g.n,w)}};
 // 불꽃 세 장. 1 붉은 끝, 2 주황, 3 노란 심
 const FL=[['..1..','..1..','.12..','.122.','.232.','.232.','..2..'],['.....','..1..','..21.','.122.','.232.','.232.','..2..'],['..1..','..1..','..21.','.221.','.232.','.232.','..2..']],FC=[,'#b8481c','#f0962e','#fff0b4'];
 function draw(t){
