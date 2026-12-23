@@ -41,8 +41,9 @@ addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.moved||e.target
 let from='room';
 function go(n){if(n=='bones'&&cur.n!='bones')from=cur.n;next=n;hov=0;dirty=true;tip.classList.remove('on');shut()}
 function shut(){$('#card').classList.remove('on');putBack()}
+const link=(t,u)=>{const a=document.createElement('a');a.textContent=t;a.href=u;a.target='_blank';a.rel='noopener';return a};   // CC BY 유물은 출처와 라이선스로 이어 주고 고쳤다고 밝힌다
 function card(id){const i=items[id],k=window.KO?.items?.[id];if(!i)return;$('#card h2').textContent=k?.[0]||i.title;$('#story').textContent=k?.[2]||i.story||'';
- const d=$('#card dl');d.textContent='';for(const[a,b]of[['연대',i.date],['재질',i.medium],['크기',i.cm+' cm'],['소장처',i.museum_short],['이용',i.licence]])if(b&&!/^(not applicable|unknown)/i.test(b)){const t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;d.append(t,v)}
+ const d=$('#card dl');d.textContent='';for(const[a,b]of[['연대',i.date],['재질',i.medium],['크기',i.cm+' cm'],['소장처',i.museum_short],['이용',i.licence]])if(b&&!/^(not applicable|unknown)/i.test(b)){const t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;if(/^CC BY/.test(i.licence)){if(a=='소장처')v.replaceChildren(link(b,i.object_page_url));if(a=='이용')v.replaceChildren(link(b,'https://creativecommons.org/licenses/by/4.0/'),', 도트로 다시 그림')}d.append(t,v)}
  $('#card').classList.add('on');$('#card').scrollTop=0;tip.classList.remove('on');hold(id)}
 $('#x').onclick=shut;$('#back').onclick=()=>go(cur.n=='bones'&&from=='case'?'case':'room');$('#bones').onclick=()=>go('bones');addEventListener('keydown',e=>{if(e.key=='Escape')$('#card').classList.contains('on')?shut():cur.n!='room'&&$('#back').click()});
 // 가까이 들고 만져 보는 유물. 카드를 닫으면 제자리로 돌아간다
