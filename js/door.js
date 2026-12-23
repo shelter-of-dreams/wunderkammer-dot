@@ -1,11 +1,26 @@
+/* Draw the passage over the live room or the framed preview. */
 /* 원본 방의 왕관 열쇠를 누르면 굽에서부터 문이 그어지고, 열쇠가 꽂혀 열리고, 콜라주 복도를 지나 낮의 도트 방(환영의 잔 놀이판)에 닿는다.
-   원본 방은 그대로 틀(iframe)에 띄우고 이 파일이 그 위에 그린다. 조각은 굽기/secret.py, 복도의 멈춘 장면은 굽기/collage.py.
+   원본 방 또는 시안의 틀(iframe) 위에 그린다. 조각은 굽기/secret.py, 복도의 멈춘 장면은 굽기/collage.py.
    길이는 cm, 복도는 문에서 z cm 떨어진 눈으로 본다. 겹 p 는 문 뒤 330*p cm */
 (()=>{
-const DOOR={x:265,floor:852,k:.486},KEY='met_190455',GO='index.html?in';   // 원본 방 좌표: 문의 가운데, 바닥선, 1cm 의 크기
+const DOOR={x:265,floor:852,k:.486},KEY='met_190455',base=new URL('../',document.currentScript.src),GO=new URL('index.html?in',base).href;   // 원본 방 좌표: 문의 가운데, 바닥선, 1cm 의 크기
 const Q=new URLSearchParams(location.search),still=matchMedia('(prefers-reduced-motion: reduce)').matches||Q.has('reduced');
-const $=s=>document.querySelector(s),frame=$('#room'),dot=$('#dot'),cv=$('#pass'),x=cv.getContext('2d'),P='img/door/';
-const load=u=>new Promise((r,e)=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>e(new Error(u));i.src=u});
+const preview=document.querySelector('iframe#room'),frame=preview||document.body;
+const roomDoc=()=>preview?preview.contentDocument:document;
+let root=document;
+if(!preview){
+ // Keep fixed room layers together. The overlay must escape both the transform and inert.
+ const host=document.createElement('div');
+ host.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';
+ root=host.attachShadow({mode:'open'});
+ root.innerHTML=`<style>
+ iframe,canvas{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+ iframe{visibility:hidden}iframe.on{visibility:visible}.on{pointer-events:auto}
+ </style><iframe id="dot" title="도트로 그린 호기심의 방"></iframe><canvas id="pass" tabindex="-1" aria-hidden="true"></canvas>`;
+ document.documentElement.append(host);
+}
+const dot=root.querySelector('#dot'),cv=root.querySelector('#pass'),x=cv.getContext('2d'),P='img/door/';
+const load=u=>new Promise((r,e)=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>e(new Error(u));i.src=new URL(u,base)});
 const twice=i=>{const c=document.createElement('canvas');c.width=1440;c.height=900;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(i,0,0,1440,900);return c};   // 도트 하나 = 2점
 const smooth=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t)),lerp=(a,b,t)=>a+(b-a)*t,part=(t,a,b)=>smooth((t-a)/(b-a));
 const HOLE=[57,115.6],S0=1000/345;
@@ -13,7 +28,7 @@ let I={},busy=false,rate=1,cam=null,V=null,pic=null;
 
 /* ---- 자리 ---- */
 function measure(){const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1);cv.width=w*d;cv.height=h*d;
- const b=frame.contentDocument.querySelector('#world').getBoundingClientRect(),s=b.width/1440,Z=Math.max(w/1440,h/900);
+ const b=roomDoc().querySelector('#world').getBoundingClientRect(),s=b.width/1440,Z=Math.max(w/1440,h/900);
  V={w,h,d,s,Z,tx:b.x,ty:b.y,a0:[b.x+DOOR.x*s,b.y+(DOOR.floor-150*DOOR.k)*s],a1:[w/2,h/2-18*Z],z0:1000*Z/(DOOR.k*s)}}
 const anchor=z=>{const u=1-smooth(Math.log(V.z0/Math.max(z,60))/Math.log(V.z0/60));return[lerp(V.a1[0],V.a0[0],u),lerp(V.a1[1],V.a0[1],u)]};
 
@@ -86,11 +101,53 @@ function finish(c){   // 끝 문이 도트 칸에 맞춰 뚝뚝 열리고, 문�
  x.restore()}
 
 /* ---- 차례 ---- */
-const wait=ms=>new Promise(r=>setTimeout(r,ms/rate));
-function run(ms,f){if(still){f(1);paint();return wait(260)}return new Promise(done=>{let t=0,l=performance.now();(function tick(n){t+=Math.min(60,Math.max(0,n-l))*rate/ms;l=n;f(Math.min(1,t));paint();t<1?requestAnimationFrame(tick):done()})(l)})}
-async function begin(piece){if(busy)return;const D=frame.contentDocument;if(D.body.classList.contains('zoomed'))return;busy=true;rate=1;piece.querySelector('.tag').style.display='none';await pic;measure();
+let session=null,returning=false;
+function scheduled(next){
+ const id=session;
+ return new Promise((resolve,reject)=>next(()=>id===session?resolve():reject('cancelled')))}
+const wait=ms=>scheduled(done=>setTimeout(done,ms/rate));
+const nextFrame=()=>scheduled(requestAnimationFrame);
+function reset(){
+ const old=session;if(!old)return;
+ session=null;busy=returning=false;cam=V=null;
+ dot.classList.remove('on');cv.classList.remove('on');dot.style.opacity=cv.style.opacity='';
+ dot.onload=null;if(dot.hasAttribute('src'))dot.removeAttribute('src');
+ cv.width=0;
+ if(!old.restore)return;
+ old.restore();old.piece.focus({preventScroll:true})}
+async function begin(piece){
+ if(busy||roomDoc().body.classList.contains('zoomed'))return;
+ const id=session={piece};busy=true;rate=1;
+ try{
+  await prepare();if(session!==id)return;
+  if(!preview){
+   // The game (some 15 MB) loads while the door is drawn and the hall is walked; arrived() waits for it at the last door.
+   dot.onload=()=>{
+    if(session!==id)return;
+    try{if(!dot.contentWindow.GUEST)reset()}catch(err){reset()}
+   };
+   dot.src=GO;
+  }
+  if(piece.closest('[inert]')||roomDoc().body.classList.contains('zoomed'))return reset();
+  const tag=piece.querySelector('.tag'),display=tag.style.display,visibility=piece.style.visibility;
+  const {transform,transformOrigin,willChange}=frame.style,inert=frame.inert;
+  id.restore=()=>{Object.assign(frame.style,{transform,transformOrigin,willChange});frame.inert=inert;
+   tag.style.display=display;piece.style.visibility=visibility};
+  await forward(piece)
+ }catch(err){if(session===id)reset()}}
+async function back(cord){
+ if(!session||returning||!dot.classList.contains('on'))return;
+ const id=session;returning=true;
+ try{await reverse(cord)}catch(err){if(session===id)reset()}}
+
+function run(ms,f){if(still){f(1);paint();return wait(260)}const id=session;return new Promise((done,reject)=>{let t=0,l=performance.now();(function tick(n){if(session!==id)return reject("cancelled");try{t+=Math.min(60,Math.max(0,n-l))*rate/ms;l=n;f(Math.min(1,t));paint();t<1?requestAnimationFrame(tick):done()}catch(err){reject(err)}})(l)})}
+async function arrived(){if(preview)return;
+ const deadline=performance.now()+90000;
+ while(!dot.contentWindow.GUEST?.view?.()){if(performance.now()>deadline)throw Error('late');await scheduled(done=>setTimeout(done,50))}
+ dot.onload=null}
+async function forward(piece){rate=1;piece.querySelector('.tag').style.display='none';measure();
  const im=piece.querySelector('img').getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height};
- cv.classList.add('on');frame.inert=true;cam={line:0,wood:0,open:0};dot.src=GO;cv.focus?.();
+ cv.classList.add('on');frame.inert=true;cam={line:0,wood:0,open:0};if(preview)dot.src=GO;cv.focus?.();
  await run(2600,t=>cam.line=t);await wait(200);
  const k0=[V.key.x+V.key.w/2,V.key.y],h=V.key.h;cam.key=()=>keyAt(...k0,0);paint();piece.style.visibility='hidden';
  await run(1100,t=>{const e=smooth(t);cam.key=(X,Y)=>keyAt(lerp(k0[0],X(HOLE[0]),e),lerp(k0[1],Y(HOLE[1])-h,e)-Math.sin(t*Math.PI)*9*V.s,Math.sin(e*Math.PI)*.22)});
@@ -100,17 +157,17 @@ async function begin(piece){if(busy)return;const D=frame.contentDocument;if(D.bo
  await run(1100,t=>cam.open=smooth(t));
  frame.style.willChange='transform';await run(2700,t=>cam.z=lerp(V.z0,15,smooth(t)));
  for(let j=0;j<4;j++){await wait(still?300:120);await run(1500,t=>cam.z=15-330*(j+smooth(t)))}
- await wait(420);await run(1100,t=>cam.end=still?1:Math.round(smooth(t)*14)/14);
+ await wait(420);await arrived();await run(1100,t=>cam.end=still?1:Math.round(smooth(t)*14)/14);
  await wait(500);{const G=dot.contentWindow.GUEST?.view?.();if(G?.getContext('2d').getImageData(360,300,1,1).data[3])I.room=G}   // 놀이에만 있는 유물까지 든 지금의 방
  await run(1700,t=>cam.end=1+smooth(t));
  dot.classList.add('on');cv.classList.remove('on');cam=null;frame.style.transform='';x.clearRect(0,0,V.w,V.h);dot.focus()}
 /* 돌아오는 길: 온 길을 거꾸로. cord 는 커튼 줄을 당겨 그만둔 때로, 복도 없이 원본 방의 열린 문 앞에서 깬다 */
-async function back(cord){const piece=frame.contentDocument.querySelector(`.piece img[src*="${KEY}"]`).closest('.piece');rate=1;
+async function reverse(cord){const piece=session.piece;rate=1;
  frame.style.transform='';measure();const im=piece.querySelector('img').getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height};cv.classList.add('on');
  const k0=[V.key.x+V.key.w/2,V.key.y],h=V.key.h,room=()=>{cam={line:1,wood:1,open:1}};
  if(cord){room();paint();cv.style.opacity=0;await run(900,t=>{dot.style.opacity=1-t;cv.style.opacity=t})}
- else{for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);const G=dot.contentWindow.GUEST?.view?.();if(G)I.room=G;cam={end:2};paint()}
- dot.classList.remove('on');dot.style.opacity=cv.style.opacity='';dot.src='about:blank';
+ else{for(let i=0;i<3;i++)await nextFrame();const G=dot.contentWindow.GUEST?.view?.();if(G)I.room=G;cam={end:2};paint()}
+ dot.classList.remove('on');dot.style.opacity=cv.style.opacity='';dot.src='about:blank';cv.focus();
  if(!cord){await run(1500,t=>cam.end=2-smooth(t));await wait(300);await run(1000,t=>cam.end=still?0:1-Math.round(smooth(t)*14)/14);await wait(250);
   room();cam.z=-1305;for(let j=4;j>0;j--){await run(1300,t=>cam.z=15-330*(j-smooth(t)));await wait(still?300:100)}
   await run(2500,t=>cam.z=lerp(15,V.z0,smooth(t)))}
@@ -119,18 +176,18 @@ async function back(cord){const piece=frame.contentDocument.querySelector(`.piec
  await run(400,t=>cam.key=(X,Y)=>keyIn(X(HOLE[0]),Y(HOLE[1]),1,1-smooth(t)));await run(480,t=>cam.key=(X,Y)=>keyIn(X(HOLE[0]),Y(HOLE[1]),1-smooth(t),0));
  await run(1000,t=>{const e=1-smooth(t);cam.key=(X,Y)=>keyAt(lerp(k0[0],X(HOLE[0]),e),lerp(k0[1],Y(HOLE[1])-h,e)-Math.sin(t*Math.PI)*9*V.s,Math.sin(e*Math.PI)*.22)});
  piece.style.visibility='';cam.key=null;await run(1500,t=>cam.line=1-t);
- cam=null;x.clearRect(0,0,V.w,V.h);cv.classList.remove('on');frame.style.transform=frame.style.willChange='';piece.querySelector('.tag').style.display='';frame.inert=false;busy=false;piece.focus({preventScroll:true})}
+ reset()}
 cv.onclick=()=>rate=3;                                     // 지나가는 동안 누르면 걸음이 빨라진다
-addEventListener('keydown',e=>{if(e.key==='Escape'&&busy)location.reload()});
-addEventListener('resize',()=>{if(!busy||!V||!cam)return;const k=V.key,o=V;const t=frame.style.transform;frame.style.transform='';measure();V.key={x:V.tx+(k.x-o.tx)/o.s*V.s,y:V.ty+(k.y-o.ty)/o.s*V.s,w:k.w/o.s*V.s,h:k.h/o.s*V.s};paint()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&busy){if(preview)return location.reload();e.preventDefault();e.stopImmediatePropagation();reset()}},true);
+addEventListener('resize',()=>{if(!busy||!V||!cam)return;const k=V.key,o=V;frame.style.transform='';measure();V.key={x:V.tx+(k.x-o.tx)/o.s*V.s,y:V.ty+(k.y-o.ty)/o.s*V.s,w:k.w/o.s*V.s,h:k.h/o.s*V.s};paint()});
 
-pic=(async()=>{const L=n=>load(P+n),n=[1,2,3,4,5];const[a,b,c,lay,tl,st,rm]=await Promise.all([L('leaf.webp'),L('casing.webp'),L('key.png'),Promise.all(n.map(i=>L(`layer${i}.webp`).then(createImageBitmap))),Promise.all(n.map(i=>L(`floor${i}.png`))),Promise.all([...[2,3,4,5,6].map(i=>load(`img/hall/${i}.png`).then(createImageBitmap)),load('img/day/door.png').then(twice)]),load('img/day/room.png')]);
- I={leaf:a,casing:b,key:c,lay:[,...lay],tile:[,...tl.map(i=>x.createPattern(i,'repeat'))],still:[,,...st],room:rm}})();
-function hook(){const D=frame.contentDocument,p=D?.querySelector(`.piece img[src*="${KEY}"]`)?.closest('.piece');if(!p)return setTimeout(hook,200);
+function prepare(){return pic??=(async()=>{const L=n=>load(P+n),n=[1,2,3,4,5];const[a,b,c,lay,tl,st,rm]=await Promise.all([L('leaf.webp'),L('casing.webp'),L('key.png'),Promise.all(n.map(i=>L(`layer${i}.webp`).then(createImageBitmap))),Promise.all(n.map(i=>L(`floor${i}.png`))),Promise.all([...[2,3,4,5,6].map(i=>load(`img/hall/${i}.png`).then(createImageBitmap)),load('img/day/door.png').then(twice)]),load('img/day/room.png')]);
+ I={leaf:a,casing:b,key:c,lay:[,...lay],tile:[,...tl.map(i=>x.createPattern(i,'repeat'))],still:[,,...st],room:rm}})().catch(err=>{pic=null;throw err})}
+function hook(){const D=roomDoc(),p=D?.querySelector(`.piece img[src*="${KEY}"]`)?.closest('.piece');if(!p)return setTimeout(hook,200);
  const u=new URL('../wunderkammer/img/cursor/pointer.svg',location.href).href;
  const hit=D.createElement('span');hit.style.cssText='position:absolute;inset:-18px -12px -45px -8px';p.append(hit);for(const e of[p,hit,...p.querySelectorAll('img')])e.style.setProperty('cursor',`url("${u}") 8 8,pointer`,'important');
  p.setAttribute('role','button');p.tabIndex=0;p.addEventListener('click',()=>begin(p));p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();begin(p)}})}
-hook();
+if(preview){prepare().catch(()=>{});hook()}
 // 검사용: 한 장면만 세워 본다
-window.__door={begin,back,async at(c){await pic;if(!V||!cam){measure();const im=frame.contentDocument.querySelector(`img[src*="${KEY}"]`).getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height}}cam=c;paint()},keyIn,keyAt,HOLE,get V(){return V}};
+window.__door=preview?{begin,back,prepare,async at(c){await prepare();if(!V||!cam){measure();const im=roomDoc().querySelector(`img[src*="${KEY}"]`).getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height}}cam=c;paint()},keyIn,keyAt,HOLE,get V(){return V}}:{begin,back,prepare};
 })();
