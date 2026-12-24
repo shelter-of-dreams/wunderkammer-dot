@@ -52,7 +52,7 @@ const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노�
  nml_d545:['fox','사진 속 두개골은 이빨이 위로 가게 뒤집혀 있다. 바로 세우고 떨어져 있던 아래턱을 맞춘다.'],
  si_nmnheducation_10845051:['monkey',''],
  si_nmnheducation_10026786:['bat','따로 놓인 V자 뼈가 아래턱이다. 뒤집어 머리뼈 밑에 넣으면 제자리에 맞는다.'],
- si_lamprey:['lamprey','칠성장어는 온몸을 물결처럼 굽혀 헤엄친다.'],
+ si_lamprey:['lamprey','온몸을 물결처럼 굽혀 헤엄친다.'],
  met_454738:['goa',''],
  wellcome_L0058319:['uni',''],
  met_823123:['cab',''],
