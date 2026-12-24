@@ -22,6 +22,8 @@ async function dim(to,ms){dark.classList.toggle('stop',to>0);const a=+dark.style
 // 복도: 뒷장부터 거꾸로 보여 주면 나가는 길이 된다
 const step=(n,say)=>new Promise(async r=>{const im=hall.querySelector('img');im.src=n=='문'?DAY+'door.png':`img/hall/${n}.png`;await im.decode().catch(()=>{});hall.querySelector('p').textContent=say;hall.setAttribute('aria-label',say);hall.classList.add('on');hall.focus({preventScroll:true});hall.onclick=()=>r()});
 const home=new URLSearchParams(location.search).has('in')&&parent!==window&&parent.__door?.back;   // 비밀 문으로 온 손님은 원본 방으로 돌려보낸다
+const DYE=home&&parent.__door.tint?parent.__door:{tint:im=>im,shade:c=>c};   // 원본 방에서 고른 벽색. 따로 열면 연두색 그대로
+const glass=l=>R.load(D+`mirror_${l}.png`).then(im=>DYE.tint(im,'mirror_'+l));
 async function leave(list){st.busy=true;for(const n of list){const p=step(n,n==1?'다시 들어가기':'나가기');await dim(0,240);await p;await dim(1,240)}location.reload()}
 // 닫힌 커튼 두 자락이 양쪽에서 들어와 가운데서 만난다. 그림은 굽기/hand_closed.py (위에서부터 낮, 달빛, 촛불)
 async function curtain(){st.busy=true;const w=720,h=450,c=w/2,im=await R.pics.closed,y=h*(window.GUEST.day?0:R.lit?2:1);drape.width=w;drape.height=h;const x=drape.getContext('2d');
@@ -31,7 +33,7 @@ async function curtain(){st.busy=true;const w=720,h=450,c=w/2,im=await R.pics.cl
 async function sleep(){st.busy=true;await wait(700);await dim(1,2600);R.shut();R.dark();night();EYE.set(1);R.left.cameo={s:0,f:20};st.cured=st.drained=false;reels.stag=stag.bad;R.left.stag={s:1,f:8};R.go('case');for(let i=0;i<40&&R.view!='case';i++)await wait(100);await wait(900);
  // 깨어나면 어긋난 진열장만 보인다. 달라진 것은 선반의 의안 상자가 열려 있는 것뿐이고, 꺼내 볼지는 손님이 정한다
  await dim(0,1300);st.busy=false}
-function night(){window.GUEST.day=false;reels.goa=info_.goa;reels.assay=info_.assay;delete R.left.goa;for(const v of views)v.a=v.dusk;R.pics.mirror_lit=R.load(D+'mirror_lit.png');R.PLAY[SUN][1]=sun;R.redraw()}
+function night(){window.GUEST.day=false;reels.goa=info_.goa;reels.assay=info_.assay;delete R.left.goa;for(const v of views)v.a=v.dusk;R.pics.mirror_lit=glass('lit');R.PLAY[SUN][1]=sun;R.redraw()}
 let sun='',dawn=0,reels=null,stag=null,META=null;
 // 사슴 잔의 세 가지 놀이. bad: 약 든 술은 다 비우기 전에, 잔을 기울인 채 쓰러진다(술이 남는다. 순서는 play.json 의 bad). cured: 가루를 넣은 술(넣는 장면은 고아석에서 scrape() 가 넘어와 튼다). dry: 비운 뒤에는 빈 잔
 function stags(o,J){const[off,sip,on]=o.states,q=o.seq;return{
@@ -68,14 +70,14 @@ function shelf(x,n,noon){const v=views.find(v=>v.n==n),h=HEAD[n];if(!v||!h)retur
 // 방에 걸린 작은 볼록 거울 속의 문. 가까이 본 거울(play_mirror.py)과 같은 문을 같은 자리에 한 칸씩 찍었다. 닫힌 문은 어렴풋이, 열리면(light) 복도의 낮빛이 든다
 // F 문틀 d 문짝 p 판 k 손잡이 / a b c 복도 벽 w 맨 끝 문 r 벽 아래 t T 타일 / s S 마루에 닿은 빛. 색은 낮, 달빛, 촛불 순서
 const PANE=[540,219],SHUT=['.FFFFF.','.FpdpF.','.FpdpF.','.FpdpF.','.FpdpF.','.Fdddk.','.FpdpF.','.FpdpF.','.FdddF.'],OPEN=['.FFFFF.','.FaaaF.','.FbbbF.','.FbwbF.','.FcwcF.','.FcwcF.','.FrwrF.','.FTtTF.','.FtTtF.','.sssss.','SSSSSSS'];
-const HALL={a:'#98a07c',b:'#b3ba94',c:'#c8cda9',w:'#f3efd2',r:'#80503a',t:'#d9cfb8',T:'#b98f72'},WOODS=[
+const HALL={a:DYE.shade('#98a07c'),b:DYE.shade('#b3ba94'),c:DYE.shade('#c8cda9'),w:'#f3efd2',r:'#80503a',t:'#d9cfb8',T:'#b98f72'},WOODS=[
  [{F:'#71432e',d:'#4b2c1f',p:'#281713',k:'#b8914a'},{F:'#8a5a3c',s:'#a39e80',S:'#86826a'}],
  [{F:'#40363e',d:'#30282f',p:'#120d13',k:'#7d6c4e'},{F:'#6a5148',s:'#8b9290',S:'#6a6e70'}],
  [{F:'#593526',d:'#3d261b',p:'#1a0e0c',k:'#a8853f'},{F:'#8a5a3c',s:'#a39e80',S:'#86826a'}]];
 function mirror(x,noon){const[shut,open]=WOODS[noon||window.GUEST.day?0:R.lit?2:1],put=(rows,C)=>rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(C[c]){x.fillStyle=C[c];x.fillRect(PANE[0]+i,PANE[1]+j,1,1)}}));
  put(SHUT,shut);if(light){x.globalAlpha=light;put(OPEN,{...HALL,...open});x.globalAlpha=1}}
 const veil=Object.assign(document.createElement('canvas'),{width:720,height:450});
-function morning(){window.GUEST.day=true;st.horn=null;reels.assay=empty(reels.assay);delete R.left.assay;EYE.set(0);for(const v of views)v.a=v.noon;R.pics.mirror_lit=R.load(D+'mirror_day.png');R.PLAY[SUN][1]=SUNDAY;R.dark();dawn=0;R.redraw()}
+function morning(){window.GUEST.day=true;st.horn=null;reels.assay=empty(reels.assay);delete R.left.assay;EYE.set(0);for(const v of views)v.a=v.noon;R.pics.mirror_lit=glass('day');R.PLAY[SUN][1]=SUNDAY;R.dark();dawn=0;R.redraw()}
 async function opened(){if(st.opening)return;st.opening=st.busy=true;await wait(900);st.open=true;R.shut();reels.stag=stag.dry;R.left.stag={s:0,f:24};R.go('room');await wait(700);for(let i=1;i<=6;i++){light=i/6;R.redraw();await wait(R.still?0:130)}
  if(!window.GUEST.day){await wait(R.still?0:500);for(let i=1;i<=10;i++){dawn=i/10;R.redraw();await wait(R.still?0:170)}morning()}st.busy=false}
 // 깬 뒤에 여는 의안 상자는 눈이 보는 유물을 가리지 않게 비켜선다. 넓은 화면은 상자를 가운데, 카드를 오른쪽 아래(사슴 잔 밑)에 둔다.
@@ -100,7 +102,7 @@ window.GUEST={
   // 낮 그림은 위아래(촛불 꺼짐, 켜짐)가 같다. 서랍 속은 촛불 켠 그림이 제 색이라 그것을 쓴다
   const dc=m.sheet(m.W,m.H*2),dx=dc.getContext('2d'),turn=()=>{v.dusk=v.a;v.noon=dc;if(this.day)v.a=dc;views.push(v);return v};
   if(v.n=='bones'){for(const y of[0,m.H])dx.drawImage(v.a,0,m.H,m.W,m.H,0,y,m.W,m.H);return turn()}
-  const di=await m.load(DAY+{room:'room',case:'case'}[v.n]+'.png');for(const y of[0,m.H])dx.drawImage(di,0,y);
+  const di=await m.load(DAY+{room:'room',case:'case'}[v.n]+'.png').then(im=>DYE.tint(im,v.n+'_day'));v.a=await DYE.tint(v.a,v.n);for(const y of[0,m.H])dx.drawImage(di,0,y);
   const c=m.sheet(m.W,m.H*2),x=c.getContext('2d');x.drawImage(v.a,0,0);v.boxes={...v.boxes};
   const nth=(id,kind)=>{let n=m.meta.objs.findIndex(o=>o?.id==id);if(n<0){n=m.meta.objs.length;while(n in m.meta.objs)n++;m.meta.objs[n]={id,kind}}return n};
   for(const[vn,id,px,py,w,h]of I.put){if(vn!=v.n)continue;const n=nth(id,'item'),im=await Promise.all(['moon','lit'].map(l=>m.load(D+`${vn}_${id}_${l}.png`)));
@@ -137,10 +139,10 @@ window.GUEST={
  draw(x,n){shelf(x,n);if(n=='room')mirror(x);if(n=='room'&&dawn){const y=veil.getContext('2d');y.drawImage(views.find(v=>v.n=='room').noon,0,0);shelf(y,n,true);mirror(y,true);x.globalAlpha=dawn;x.drawImage(veil,0,0);x.globalAlpha=1}
   if(n!='room'||!light)return;   // 열린 문에서 들어온 낮빛이 바닥과 장식장 아래에 닿는다
   x.fillStyle='#e6dcae';for(const[a,g]of[[.10,0],[.13,9]]){for(let y=310;y<450;y++){x.globalAlpha=a*light*(y<408?.4:1.1);const s=y<408?0:(y-408)*.9,w=(y<408?62:62+s)-g;x.fillRect(Math.round(360-w),y,Math.round(w*2),1)}}x.globalAlpha=1},
- async start(r){R=r;EYE.start(r);r.pics.closed=r.load(D+'curtain.png');addEventListener('resize',()=>seated&&seat(seated));const I=await info,F=await r.reel(),tea=F.goa;for(const k of['assay','root','mirror','goa']){F[k]=I[k];for(const l of['moon','lit'])r.pics[k+'_'+l]=r.load(D+k+'_'+l+'.png')}
+ async start(r){R=r;EYE.start(r);r.pics.closed=r.load(D+'curtain.png');addEventListener('resize',()=>seated&&seat(seated));const I=await info,F=await r.reel(),tea=F.goa;for(const k of['assay','root','mirror','goa']){F[k]=I[k];for(const l of['moon','lit'])r.pics[k+'_'+l]=k=='mirror'?glass(l):r.load(D+k+'_'+l+'.png')}
   // 낮에는 차를 마실 수 없다(긁어 타 보기만). 마시게 두면 밤을 거치지 않고 나갈 수 있다. 밤이 되면 night() 가 마시는 장면을 넣는다
   reels=F;info_=I;if(this.day)F.goa={...tea,keep:1};
-  if(this.day){r.pics.mirror_lit=r.load(D+'mirror_day.png');sun=r.PLAY[SUN][1];r.PLAY[SUN][1]=SUNDAY}
+  if(this.day){r.pics.mirror_lit=glass('day');sun=r.PLAY[SUN][1];r.PLAY[SUN][1]=SUNDAY}
   // 유물은 두고 간 모습 그대로 있다(keep). 가루를 타는 장면은 잇기.py
   const J=await r.json(D+'joined.json');stag=stags(F.stag,J);powdered=J.treated;F.stag=stag.bad;I.goa.keep=I.assay.keep=1;F.assay=empty(I.assay);F.cab=cabinet(F.cab);for(const l of['moon','lit'])r.pics['cab_'+l]=r.load(D+'note_cab_'+l+'.png');$('#note').setAttribute('aria-live','polite');for(const l of['moon','lit'])r.pics['stag_'+l]=r.load(D+'joined_stag_'+l+'.png');
   // 고아석을 고를 까닭과 다듬은 카드 글. data/ko.js 는 01 사이트의 복사본이라 여기서만 바꾼다

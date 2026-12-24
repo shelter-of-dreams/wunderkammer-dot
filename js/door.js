@@ -216,24 +216,37 @@ async function reverse(cord){const piece=session.piece;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&busy){if(preview)return location.reload();e.preventDefault();e.stopImmediatePropagation();reset()}},true);
 addEventListener('resize',()=>{if(!busy||!V||!cam)return;const k=V.key,o=V;frame.style.transform='';measure();V.key={x:V.tx+(k.x-o.tx)/o.s*V.s,y:V.ty+(k.y-o.ty)/o.s*V.s,w:k.w/o.s*V.s,h:k.h/o.s*V.s};paint()});
 
-/* ---- 벽색: 복도는 원본 방에서 고른 벽색을 따르고, 끝 문 안의 도트 방은 제 색이다 ---- */
+/* ---- 벽색: 복도와 끝 문 안의 도트 방이 원본 방에서 고른 벽색을 따른다 ---- */
 // The pictures are painted on the sage wall. img/hall/wall*.png and img/door/wall*.png (hall_wall.py) say how much of each pixel is wall.
 // A veil of plaster lies over the room's wall: four fifths of the chosen colour comes through, and sage is seen as SEEN.
 const SAGE='#c1c6a4',SEEN=[178,184,152],rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 const wallColour=()=>{const c=roomDoc().documentElement.style.getPropertyValue('--w2').trim().toLowerCase();return/^#[0-9a-f]{6}$/.test(c)?c:SAGE};
 const pixels=(im,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d',{willReadFrequently:true});q.imageSmoothingEnabled=false;q.drawImage(im,0,0,w,h);return[c,q,q.getImageData(0,0,w,h)]};
+const ratio=colour=>rgb(colour).map((v,i)=>1+.8*(v-rgb(SAGE)[i])/SEEN[i]);
 async function dye(im,mask,colour){
  if(colour===SAGE)return im;
- const w=im.width,h=im.height,[c,q,a]=pixels(im,w,h),m=pixels(await load(mask),w,h)[2].data,d=a.data,s=rgb(SAGE),k=rgb(colour).map((v,i)=>.8*(v-s[i])/SEEN[i]);
+ const w=im.width,h=im.height,[c,q,a]=pixels(im,w,h),m=pixels(await load(mask),w,h)[2].data,d=a.data,k=ratio(colour).map(v=>v-1);
  for(let i=0;i<d.length;i+=4){const t=m[i]/255;if(t){d[i]*=1+t*k[0];d[i+1]*=1+t*k[1];d[i+2]*=1+t*k[2]}}
  q.putImageData(a,0,0);return c}
+// The dot room is not multiplied: moonlight and candlelight change each wall differently. img/wall/<name>.png numbers the wall's paints
+// and wall.json holds what each paint becomes under each of the room's walls (room_wall.py). A colour it does not know leaves the picture alone.
+let paints=null;
+async function tint(im,name,colour){
+ if(!colour||colour===SAGE)return im;
+ const t=(await(paints??=fetch(new URL('img/wall/wall.json',base)).then(r=>r.json())))[colour]?.[name];if(!t)return im;
+ const n=await load(`img/wall/${name}.png`),[c,q]=pixels(im,im.width,im.height),a=q.getImageData(0,0,n.width,n.height),d=a.data,m=pixels(n,n.width,n.height)[2].data,p=[[],...t.match(/.{6}/g).map(h=>rgb('#'+h))];
+ for(let i=0;i<d.length;i+=4)if(m[i])[d[i],d[i+1],d[i+2]]=p[m[i]];
+ q.putImageData(a,0,0);return c}
+// What the last door shows: the day room, cut at the same place as in day.py
+const beyond=(door,room)=>{if(!door.getContext)return door;door.getContext('2d').drawImage(room,316,64,192,368,264,65,192,368);return door};
+const wallTools={tint:(im,name)=>tint(im,name,pic?.colour),shade:c=>{const k=ratio(pic?.colour??SAGE);return`rgb(${rgb(c).map((v,i)=>Math.round(v*k[i]))})`}};   // for the dot room's own page (guest.js)
 function prepare(){
  const colour=wallColour();if(pic?.colour===colour)return pic;
  const job=(async()=>{
-  const L=n=>load(P+n),n=[1,2,3,4,5],bitmap=i=>createImageBitmap(i),wall=(u,m)=>load(u).then(i=>dye(i,m,colour));
+  const room=load('img/day/room.png').then(i=>tint(i,'room_day',colour)),L=n=>load(P+n),n=[1,2,3,4,5],bitmap=i=>createImageBitmap(i),wall=(u,m)=>load(u).then(i=>dye(i,m,colour));
   const[a,b,c,lay,tl,st,rm]=await Promise.all([L('leaf.webp'),L('casing.webp'),L('key.png'),
    Promise.all(n.map(i=>wall(`${P}layer${i}.webp`,`${P}wall${i}.png`).then(bitmap))),Promise.all(n.map(i=>L(`floor${i}.png`))),
-   Promise.all([...[2,3,4,5,6].map(i=>wall(`img/hall/${i}.png`,`img/hall/wall${i}.png`).then(bitmap)),wall('img/day/door.png','img/hall/wall7.png').then(twice)]),load('img/day/room.png')]);
+   Promise.all([...[2,3,4,5,6].map(i=>wall(`img/hall/${i}.png`,`img/hall/wall${i}.png`).then(bitmap)),wall('img/day/door.png','img/hall/wall7.png').then(async d=>twice(beyond(d,await room)))]),room]);
   if(pic===job)I={leaf:a,casing:b,key:c,lay:[,...lay],tile:[,...tl.map(i=>x.createPattern(i,'repeat'))],still:[,,...st],room:rm}})();
  job.colour=colour;pic=job;job.catch(()=>{if(pic===job)pic=null});return job}
 function hook(){const D=roomDoc(),p=D?.querySelector(`.piece img[src*="${KEY}"]`)?.closest('.piece');if(!p)return setTimeout(hook,200);
@@ -242,5 +255,5 @@ function hook(){const D=roomDoc(),p=D?.querySelector(`.piece img[src*="${KEY}"]`
  p.setAttribute('role','button');p.tabIndex=0;p.addEventListener('click',()=>begin(p));p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();begin(p)}})}
 if(preview){prepare().catch(()=>{});hook()}
 // 검사용: 한 장면만 세워 본다
-window.__door=preview?{begin,back,prepare,async at(c){await prepare();if(!V||!cam){measure();const im=roomDoc().querySelector(`img[src*="${KEY}"]`).getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height}}cam=c;paint()},keyIn,keyAt,HOLE,get V(){return V}}:{begin,back,prepare};
+window.__door=preview?{...wallTools,begin,back,prepare,async at(c){await prepare();if(!V||!cam){measure();const im=roomDoc().querySelector(`img[src*="${KEY}"]`).getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height}}cam=c;paint()},keyIn,keyAt,HOLE,get V(){return V}}:{...wallTools,begin,back,prepare};
 })();
