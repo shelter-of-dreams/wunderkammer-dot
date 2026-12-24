@@ -216,8 +216,26 @@ async function reverse(cord){const piece=session.piece;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&busy){if(preview)return location.reload();e.preventDefault();e.stopImmediatePropagation();reset()}},true);
 addEventListener('resize',()=>{if(!busy||!V||!cam)return;const k=V.key,o=V;frame.style.transform='';measure();V.key={x:V.tx+(k.x-o.tx)/o.s*V.s,y:V.ty+(k.y-o.ty)/o.s*V.s,w:k.w/o.s*V.s,h:k.h/o.s*V.s};paint()});
 
-function prepare(){return pic??=(async()=>{const L=n=>load(P+n),n=[1,2,3,4,5];const[a,b,c,lay,tl,st,rm]=await Promise.all([L('leaf.webp'),L('casing.webp'),L('key.png'),Promise.all(n.map(i=>L(`layer${i}.webp`).then(createImageBitmap))),Promise.all(n.map(i=>L(`floor${i}.png`))),Promise.all([...[2,3,4,5,6].map(i=>load(`img/hall/${i}.png`).then(createImageBitmap)),load('img/day/door.png').then(twice)]),load('img/day/room.png')]);
- I={leaf:a,casing:b,key:c,lay:[,...lay],tile:[,...tl.map(i=>x.createPattern(i,'repeat'))],still:[,,...st],room:rm}})().catch(err=>{pic=null;throw err})}
+/* ---- 벽색: 복도는 원본 방에서 고른 벽색을 따르고, 끝 문 안의 도트 방은 제 색이다 ---- */
+// The pictures are painted on the sage wall. img/hall/wall*.png and img/door/wall*.png (hall_wall.py) say how much of each pixel is wall.
+// A veil of plaster lies over the room's wall: four fifths of the chosen colour comes through, and sage is seen as SEEN.
+const SAGE='#c1c6a4',SEEN=[178,184,152],rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const wallColour=()=>{const c=roomDoc().documentElement.style.getPropertyValue('--w2').trim().toLowerCase();return/^#[0-9a-f]{6}$/.test(c)?c:SAGE};
+const pixels=(im,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d',{willReadFrequently:true});q.imageSmoothingEnabled=false;q.drawImage(im,0,0,w,h);return[c,q,q.getImageData(0,0,w,h)]};
+async function dye(im,mask,colour){
+ if(colour===SAGE)return im;
+ const w=im.width,h=im.height,[c,q,a]=pixels(im,w,h),m=pixels(await load(mask),w,h)[2].data,d=a.data,s=rgb(SAGE),k=rgb(colour).map((v,i)=>.8*(v-s[i])/SEEN[i]);
+ for(let i=0;i<d.length;i+=4){const t=m[i]/255;if(t){d[i]*=1+t*k[0];d[i+1]*=1+t*k[1];d[i+2]*=1+t*k[2]}}
+ q.putImageData(a,0,0);return c}
+function prepare(){
+ const colour=wallColour();if(pic?.colour===colour)return pic;
+ const job=(async()=>{
+  const L=n=>load(P+n),n=[1,2,3,4,5],bitmap=i=>createImageBitmap(i),wall=(u,m)=>load(u).then(i=>dye(i,m,colour));
+  const[a,b,c,lay,tl,st,rm]=await Promise.all([L('leaf.webp'),L('casing.webp'),L('key.png'),
+   Promise.all(n.map(i=>wall(`${P}layer${i}.webp`,`${P}wall${i}.png`).then(bitmap))),Promise.all(n.map(i=>L(`floor${i}.png`))),
+   Promise.all([...[2,3,4,5,6].map(i=>wall(`img/hall/${i}.png`,`img/hall/wall${i}.png`).then(bitmap)),wall('img/day/door.png','img/hall/wall7.png').then(twice)]),load('img/day/room.png')]);
+  if(pic===job)I={leaf:a,casing:b,key:c,lay:[,...lay],tile:[,...tl.map(i=>x.createPattern(i,'repeat'))],still:[,,...st],room:rm}})();
+ job.colour=colour;pic=job;job.catch(()=>{if(pic===job)pic=null});return job}
 function hook(){const D=roomDoc(),p=D?.querySelector(`.piece img[src*="${KEY}"]`)?.closest('.piece');if(!p)return setTimeout(hook,200);
  const u=new URL('../wunderkammer/img/cursor/pointer.svg',location.href).href;
  const hit=D.createElement('span');hit.style.cssText='position:absolute;inset:-18px -12px -45px -8px';p.append(hit);for(const e of[p,hit,...p.querySelectorAll('img')])e.style.setProperty('cursor',`url("${u}") 8 8,pointer`,'important');
