@@ -16,7 +16,7 @@ const V={};
 function view(n){if(!V[n]){V[n]=build(n);V[n].catch(()=>delete V[n])}return V[n]}
 async function build(n){const a=await load(`img/${n}.png`),c=sheet(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(a,0,-2*H);
  const d=x.getImageData(0,0,W,H).data,id=new Uint8Array(W*H);for(let i=0;i<id.length;i++)id[i]=d[i*4];const v={n,a,id,...meta.views[n]};return await GU?.place(v,{W,H,meta,items,names,sheet,load,json})??v}
-// 흰올빼미 박제(굽기/play_snowy_fly.py). 큰 그림을 꺼내지 않고 밤에만 방 안에서 날아간다. 낮에는 카드만 열린다. 한 번 누르면 화면 위로 날아간 뒤 창빛에 그림자가 지나가고, 남은 통나무를 누르면 그림자가 거꾸로 지나간 뒤 돌아와 앉는다
+// 흰올빼미 박제(굽기/play_snowy_fly.py). 큰 그림을 꺼내지 않고 방 안에서 움직인다. 낮에는 졸고(doze), 밤에는 날아간다(fly). 밤에 한 번 누르면 화면 위로 날아간 뒤 창빛에 그림자가 지나가고, 남은 통나무를 누르면 그림자가 거꾸로 지나간 뒤 돌아와 앉는다
 const OWL='nml_liv-2013-14',owl={away:false,to:false,busy:false,now:null,run:null,Q:null,set:null},owlTmp=sheet(W,H),ot=owlTmp.getContext('2d'),isOwl=n=>meta.objs[n]?.id==OWL&&cur.n=='room';
 const wings=()=>owl.set??=Promise.all([json('img/fly/fly.json'),load('img/fly/bird.png'),...['perch','shade'].map(n=>load(`img/fly/${n}.png`).then(im=>GU?.tint(im,n)??im))]).then(([Q,...I])=>{owl.I=I;owl.Q=Q;dirty=true},e=>{owl.set=null;throw e});
 async function fly(){if(owl.busy)return;const me=owl.run={},wait=ms=>new Promise(r=>setTimeout(r,ms));owl.busy=true;owl.to=!owl.away;hov=0;dirty=true;
@@ -25,10 +25,18 @@ async function fly(){if(owl.busy)return;const me=owl.run={},wait=ms=>new Promise
  const Q=owl.Q;if(!calm){if(owl.to){await play(Q.go);await show(null,650);await play(Q.pas)}else{await play(Q.rev);await show(null,450);await play(Q.back)}}
  if(owl.run==me)land()}
 // 화면이 바뀌면 나는 도중이라도 다 날아간(또는 다 돌아온) 상태로 둔다
-function land(){if(!owl.busy)return;owl.run=owl.now=null;owl.busy=false;owl.away=owl.to;dirty=true}
+function land(){settle();if(!owl.busy)return;owl.run=owl.now=null;owl.busy=false;owl.away=owl.to;dirty=true}
+// 낮에 조는 올빼미(굽기/play_snowy_doze.py). 누르면 꾸벅꾸벅 졸다 잠들고, 잠든 것을 누르면 깬다. 장면 0 은 방 그림 그대로다
+const nap={on:false,busy:false,f:0,run:null,Q:null,im:null,set:null},pillow=()=>nap.set??=Promise.all([json('img/fly/doze.json'),load('img/fly/doze.png').then(im=>GU.tint(im,'doze'))]).then(([Q,im])=>{nap.im=im;nap.Q=Q},e=>{nap.set=null;throw e});
+async function doze(){if(nap.busy)return;const me=nap.run={};nap.busy=true;nap.on=!nap.on;hov=0;dirty=true;
+ try{await pillow()}catch{return settle()}
+ const l=nap.on?nap.Q.go:nap.Q.wake;for(const[f,ms]of calm?l.slice(-1):l){if(nap.run!=me)return;nap.f=f;dirty=true;if(ms)await new Promise(r=>setTimeout(r,ms))}
+ if(nap.run==me)settle()}
+function settle(){if(!nap.busy)return;nap.run=null;nap.busy=false;nap.on&&=!!nap.Q;nap.f=nap.on?nap.Q.go.at(-1)[0]:0;dirty=true}
+const restAt=(x,y)=>{const[a,b,w,h]=nap.Q.box;return x<a||y<b||x>=a+w||y>=b+h?null:nap.Q.rest[y-b][x-a]=='#'};   // 잠든 동안 테두리가 생기는 칸
 function bird(c,i,X,Y,flip,l){const{C,N}=owl.Q,h=owl.I[0].height/2;c.save();c.translate(X,Y);if(flip)c.scale(-1,1);c.drawImage(owl.I[0],i%N*C,Math.floor(i/N)*C+l*h,C,C,-C/2,-C/2,C,C);c.restore()}
 // 통나무만 남은 자리를 덮고, 올빼미 모양 안에서 창빛이 든 벽만 그늘진 벽으로 바꾼 다음, 올빼미를 놓는다
-function perch(c){if(!owl.Q||!owl.busy&&!owl.away)return;const l=lit?1:0,[x,y,w,h]=owl.Q.box,q=owl.now;c.drawImage(owl.I[1],0,l*h,w,h,x,y,w,h);if(!q)return;
+function perch(c){if(nap.f){const[x,y,w,h]=nap.Q.box;c.drawImage(nap.im,nap.f*w,0,w,h,x,y,w,h)}if(!owl.Q||!owl.busy&&!owl.away)return;const l=lit?1:0,[x,y,w,h]=owl.Q.box,q=owl.now;c.drawImage(owl.I[1],0,l*h,w,h,x,y,w,h);if(!q)return;
  const s=q.length==8,[f,X,Y]=q,[i,a,b,flip]=s?q.slice(3):[f,...q.slice(3)];
  ot.globalCompositeOperation='source-over';ot.clearRect(0,0,W,H);bird(ot,i,a,b,flip,l);ot.globalCompositeOperation='source-in';ot.drawImage(owl.I[2],0,l*H,W,H,0,0,W,H);c.drawImage(owlTmp,0,0);if(f!=null)bird(c,f,X,Y,flip,l)}
 const logAt=(x,y)=>owl.Q?.log[y-owl.Q.y-owl.Q.top]?.[x-owl.Q.x]=='#';   // 날아간 동안 테두리가 생기는 칸
@@ -40,7 +48,7 @@ addEventListener('resize',()=>{size();fit()});size();
 const off=()=>[(W-box.w)*(.5+(box.w<W?pan:0)),(H-box.h)/2];                    // 좁은 화면에서는 옆으로 끌어서 본다
 function pick(e){const[ox,oy]=off(),y=Math.floor(oy+e.clientY*box.r/box.k),x0=Math.floor(ox+e.clientX*box.r/box.k),x=GU?.unslip?.(x0,y)??x0;let id=x<0||y<0||x>=W||y>=H?0:cur.id[y*W+x];
  if(!id)for(const n in cur.boxes){const b=cur.boxes[n];if(meta.objs[n].kind=='candle'&&x>=b[1]-3&&x<b[3]+3&&y>=b[2]-8&&y<b[4]+3)id=+n}   // 촛대는 가늘어서 둘레까지 누를 수 있게
- if(isOwl(id)&&(owl.busy||owl.away&&!(y>=owl.Q?.y+30)))id=0;   // 나는 동안은 눌리지 않고, 날아간 뒤에는 통나무만 눌린다
+ if(isOwl(id)&&(nap.busy||owl.busy||owl.away&&!(y>=owl.Q?.y+30)))id=0;   // 졸거나 나는 동안은 눌리지 않고, 날아간 뒤에는 통나무만 눌린다
  return{x,y,id}}
 const inCase=h=>cur.n=='room'&&h.x>230&&h.x<490&&h.y>160&&h.y<308&&(!h.id||meta.objs[h.id]?.kind=='item');
 const DR=[377,381,408,408],inDrawer=h=>cur.n=='room'&&!h.id&&h.x>=DR[0]&&h.x<DR[2]&&h.y>=DR[1]&&h.y<DR[3];   // 열다섯째 서랍 SCELETA
@@ -50,12 +58,12 @@ const tip=$('#tip');
 function move(e){
  if(held){tip.classList.remove('on');cv.classList.remove('on');return}
  if(drag){const s=W-box.w;if(s>4){pan=Math.max(-.5,Math.min(.5,drag.p-(e.clientX-drag.x)*box.r/box.k/s));dirty=true}if(Math.abs(e.clientX-drag.x)>6)drag.moved=1}
- const h=pick(e),s=what(h),n=inDrawer(h)?-1:s&&!inCase(h)?h.id:0;if(isOwl(n)&&!GU?.day)wings().catch(()=>{});if(n!=hov){hov=n;dirty=true}cv.classList.toggle('on',!!s);tip.textContent=s;tip.classList.toggle('on',!!s&&e.pointerType=='mouse');
+ const h=pick(e),s=what(h),n=inDrawer(h)?-1:s&&!inCase(h)?h.id:0;if(isOwl(n))(GU?.day?pillow:wings)().catch(()=>{});if(n!=hov){hov=n;dirty=true}cv.classList.toggle('on',!!s);tip.textContent=s;tip.classList.toggle('on',!!s&&e.pointerType=='mouse');
  tip.style.left=Math.min(e.clientX+18,innerWidth-tip.offsetWidth-10)+'px';tip.style.top=Math.max(e.clientY-40,6)+'px'}
 cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:pan};move(e)});
 addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.moved||e.target!=cv||next||fade<1)return;if(held)return held.eyes&&spot(e)||shut();const h=pick(e),o=meta.objs[h.id];
- if($('#card').classList.contains('on')){shut();if(o?.kind!='item'||cur.n=='room'&&!(owl.away&&isOwl(h.id)))return}
- if(GU?.click(o))return;if(o?.kind=='candle'){lit=!lit;dirty=true;move(e)}else if(inCase(h))go('case');else if(inDrawer(h))go('bones');else if(isOwl(h.id)){if(!owl.away)card(o.id);if(!GU?.day)fly()}else if(o?.kind=='item')card(o.id)});
+ if($('#card').classList.contains('on')){shut();if(o?.kind!='item'||cur.n=='room'&&!((owl.away||nap.on)&&isOwl(h.id)))return}
+ if(GU?.click(o))return;if(o?.kind=='candle'){lit=!lit;dirty=true;move(e)}else if(inCase(h))go('case');else if(inDrawer(h))go('bones');else if(isOwl(h.id)){if(!owl.away&&!nap.on)card(o.id);GU?.day?doze():fly()}else if(o?.kind=='item')card(o.id)});
 let from='room';
 function go(n){land();if(n=='bones'&&cur.n!='bones')from=cur.n;next=n;hov=0;dirty=true;tip.classList.remove('on');shut()}
 function shut(){$('#card').classList.remove('on');putBack()}
@@ -161,7 +169,7 @@ function draw(t){
  if(cur.n=='room')perch(lx);
  GU?.draw(lx,cur.n);
  if(hov<0){lx.fillStyle='#f2cf78';const[a,b,c,d]=DR;lx.fillRect(a,b,c-a,1);lx.fillRect(a,d-1,c-a,1);lx.fillRect(a,b,1,d-b);lx.fillRect(c-1,b,1,d-b)}
- if(hov>0){lx.fillStyle='#f2cf78';const b=cur.boxes[hov],gone=owl.away&&isOwl(hov),is=i=>gone?logAt(i%W,Math.floor(i/W)):cur.id[i]==hov;if(b)for(let y=Math.max(0,b[2]-1);y<Math.min(H,b[4]+1);y++)for(let x=Math.max(0,b[1]-1);x<Math.min(W,b[3]+1);x++){const i=y*W+x;
+ if(hov>0){lx.fillStyle='#f2cf78';const b=cur.boxes[hov],gone=owl.away&&isOwl(hov),down=nap.on&&isOwl(hov),is=i=>gone?logAt(i%W,Math.floor(i/W)):(down?restAt(i%W,Math.floor(i/W)):null)??cur.id[i]==hov;if(b)for(let y=Math.max(0,b[2]-1);y<Math.min(H,b[4]+1);y++)for(let x=Math.max(0,b[1]-1);x<Math.min(W,b[3]+1);x++){const i=y*W+x;
   if(!is(i)&&((x&&is(i-1))||(x<W-1&&is(i+1))||(y&&is(i-W))||(y<H-1&&is(i+W))))lx.fillRect(x,y,1,1)}}
  if(lit)cur.flames.forEach((f,n)=>{const p=FL[calm?0:(t+n*2)%3];p.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!='.'){lx.fillStyle=FC[c];lx.fillRect(Math.round(f[0])-2+x,Math.round(f[1])-7+y,1,1)}}))});
  GU?.over?.(lx,cur.n);
@@ -176,7 +184,7 @@ let last=0,step=-1,busy=false;
 async function frame(ms){requestAnimationFrame(frame);if(ms-last<45||busy)return;const df=Math.min(1,Math.ceil((ms-last)/50)*.25);last=ms;
  if(next){fade-=df;dirty=true;if(fade<=0){const n=next;fade=0;busy=true;cur=await view(n);busy=false;next=null;pan=0;document.body.classList.toggle('case',n!='room');document.body.classList.toggle('bones',n=='bones');$('#back').textContent=n=='bones'?'서랍 닫기':'방으로 돌아가기'}}else if(fade<1){fade=Math.min(1,fade+df);dirty=true}
  const t=Math.floor(ms/170);if(lit&&!calm&&cur.flames.length&&t!=step)dirty=true;step=t;if(dirty){dirty=false;draw(t)}}
-requestAnimationFrame(frame);window.__dot={go,card,get held(){return held},get cur(){return cur.n},pick,meta,owl};
-GU?.start({go,card,shut,PLAY,pics,reel,load,json,left,still:calm,redraw(){dirty=true},land,dark(){land();owl.away=false;lit=false;dirty=true},set pan(v){pan=Math.max(-.5,Math.min(.5,v));dirty=true},get view(){return cur.n},get lit(){return lit},get low(){return low},get scale(){return box.k/box.r},get fitRoom(){return desktop.matches}});
+requestAnimationFrame(frame);window.__dot={go,card,get held(){return held},get cur(){return cur.n},pick,meta,owl,nap};
+GU?.start({go,card,shut,PLAY,pics,reel,load,json,left,still:calm,redraw(){dirty=true},land,dark(){land();owl.away=nap.on=false;nap.f=0;lit=false;dirty=true},set pan(v){pan=Math.max(-.5,Math.min(.5,v));dirty=true},get view(){return cur.n},get lit(){return lit},get low(){return low},get scale(){return box.k/box.r},get fitRoom(){return desktop.matches}});
 if(Q.get('view'))go(Q.get('view'));
 })();
