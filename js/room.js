@@ -146,6 +146,7 @@ function draw(t){
  if(hov>0){lx.fillStyle='#f2cf78';const b=cur.boxes[hov],I=cur.id;if(b)for(let y=Math.max(0,b[2]-1);y<Math.min(H,b[4]+1);y++)for(let x=Math.max(0,b[1]-1);x<Math.min(W,b[3]+1);x++){const i=y*W+x;
   if(I[i]!=hov&&((x&&I[i-1]==hov)||(x<W-1&&I[i+1]==hov)||(y&&I[i-W]==hov)||(y<H-1&&I[i+W]==hov)))lx.fillRect(x,y,1,1)}}
  if(lit)cur.flames.forEach((f,n)=>{const p=FL[calm?0:(t+n*2)%3];p.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!='.'){lx.fillStyle=FC[c];lx.fillRect(Math.round(f[0])-2+x,Math.round(f[1])-7+y,1,1)}}))});
+ GU?.over?.(lx,cur.n);
  if(held){const b=cur.boxes[held.oid],I=cur.id;lx.fillStyle=cur.n!='bones'?'#0d0a10':bright()?'#5b5046':'#40434b';if(b)for(let y=b[2];y<b[4];y++)for(let x=b[1];x<b[3];x++)if(I[y*W+x]==held.oid)lx.fillRect(x,y,1,1);   // 꺼내 든 동안 놓여 있던 자리는 비운다
   lx.fillStyle='#0a0810';lx.globalAlpha=held.eyes?.5:.72;lx.fillRect(0,0,W,H);lx.globalAlpha=1}
  if(fade<1){lx.fillStyle='#0a0810';lx.globalAlpha=1-fade;lx.fillRect(0,0,W,H)}

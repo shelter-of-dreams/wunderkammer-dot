@@ -15,9 +15,8 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 #note{white-space:pre-line;scroll-margin-bottom:16px}
 #hall{position:fixed;inset:0;z-index:6;display:none;background:#0a0810;width:100%;height:100%}
 #hall.on{display:block}#hall img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
-#hall p{position:absolute;left:32px;bottom:22px;margin:0;color:#ead9b0;text-shadow:2px 0 #120c14,-2px 0 #120c14,0 2px #120c14,0 -2px #120c14}
-#drape{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none}#drape.on{display:block}`}));
-const dark=el('div','dark'),drape=el('canvas','drape'),hall=el('button','hall',{className:'on',innerHTML:'<img alt=""><p></p>'});
+#hall p{position:absolute;left:32px;bottom:22px;margin:0;color:#ead9b0;text-shadow:2px 0 #120c14,-2px 0 #120c14,0 2px #120c14,0 -2px #120c14}`}));
+const dark=el('div','dark'),hall=el('button','hall',{className:'on',innerHTML:'<img alt=""><p></p>'});
 async function dim(to,ms){dark.classList.toggle('stop',to>0);const a=+dark.style.opacity||0,n=R?.still?1:8;for(let i=1;i<=n;i++){dark.style.opacity=a+(to-a)*i/n;await wait(ms/n)}}
 // 복도: 뒷장부터 거꾸로 보여 주면 나가는 길이 된다
 const step=(n,say)=>new Promise(async r=>{const im=hall.querySelector('img');im.src=n=='문'?DAY+'door.png':`img/hall/${n}.png`;await im.decode().catch(()=>{});hall.querySelector('p').textContent=say;hall.setAttribute('aria-label',say);hall.classList.add('on');hall.focus({preventScroll:true});hall.onclick=()=>r()});
@@ -25,15 +24,16 @@ const home=new URLSearchParams(location.search).has('in')&&parent!==window&&pare
 const DYE=home&&parent.__door.tint?parent.__door:{tint:im=>im,shade:c=>c};   // 원본 방에서 고른 벽색. 따로 열면 연두색 그대로
 const glass=l=>R.load(D+`mirror_${l}.png`).then(im=>DYE.tint(im,'mirror_'+l));
 async function leave(list){st.busy=true;for(const n of list){const p=step(n,n==1?'다시 들어가기':'나가기');await dim(0,240);await p;await dim(1,240)}location.reload()}
-// 닫힌 커튼 두 자락이 양쪽에서 들어와 가운데서 만난다. 그림은 굽기/hand_closed.py (위에서부터 낮, 달빛, 촛불)
-async function curtain(){st.busy=true;const w=720,h=450,c=w/2,im=await R.pics.closed,y=h*(window.GUEST.day?0:R.lit?2:1);drape.width=w;drape.height=h;const x=drape.getContext('2d');
- drape.style.objectFit=R.fitRoom?'contain':'cover';drape.style.imageRendering='pixelated';drape.classList.add('on');
- for(let k=2;k<=24;k+=R.still?22:1){x.clearRect(0,0,w,h);const e=k*15;x.drawImage(im,0,y,c,h,e-c,0,c,h);x.drawImage(im,c,y,c,h,w-e,0,c,h);await wait(45)}
- await wait(500);await dim(1,400);drape.classList.remove('on');home?home(true):leave([1])}
+// 묶인 커튼이 풀려 드리워지고 그 천이 가운데로 닫힌다. 장면 32개(4칸씩), 그림은 굽기/hand_closed.py. 방 그림 위에 얹으므로 어긋난 눈에는 커튼도 어긋나 보인다
+let cloth=null;const cloths=(...l)=>{for(const n of l)R.pics["curtain_"+n]??=R.load(D+`curtain_${n}.png`).then(im=>createImageBitmap(im))};   // 큰 그림이라 미리 풀어 둔다. 당길 때 풀면 첫 장면이 멈칫한다
+async function curtain(){st.busy=true;const im=await R.pics['curtain_'+(window.GUEST.day?'day':R.lit?'lit':'moon')];
+ for(let k=R.still?31:0;k<32;k++){cloth=[im,k%4*720,(k>>2)*450];R.redraw();await wait(55)}
+ await wait(500);await dim(1,400);cloth=null;R.redraw();home?home(true):location.href='../wunderkammer/'}   // 링크로 바로 온 손님은 원본 사이트로 나간다
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});   // 나간 뒤 브라우저의 뒤로 가기로 오면 새로 시작한다
 async function sleep(){st.busy=true;await wait(700);await dim(1,2600);R.shut();R.dark();night();EYE.set(1);R.left.cameo={s:0,f:20};st.cured=st.drained=false;reels.stag=stag.bad;R.left.stag={s:1,f:8};R.go('case');for(let i=0;i<40&&R.view!='case';i++)await wait(100);await wait(900);
  // 깨어나면 어긋난 진열장만 보인다. 달라진 것은 선반의 의안 상자가 열려 있는 것뿐이고, 꺼내 볼지는 손님이 정한다
  await dim(0,1300);st.busy=false}
-function night(){window.GUEST.day=false;reels.goa=info_.goa;reels.assay=info_.assay;delete R.left.goa;for(const v of views)v.a=v.dusk;R.pics.mirror_lit=glass('lit');R.PLAY[SUN][1]=sun;R.redraw()}
+function night(){window.GUEST.day=false;delete R.pics.curtain_day;cloths('moon','lit');reels.goa=info_.goa;reels.assay=info_.assay;delete R.left.goa;for(const v of views)v.a=v.dusk;R.pics.mirror_lit=glass('lit');R.PLAY[SUN][1]=sun;R.redraw()}
 let sun='',dawn=0,reels=null,stag=null,META=null;
 // 사슴 잔의 세 가지 놀이. bad: 약 든 술은 다 비우기 전에, 잔을 기울인 채 쓰러진다(술이 남는다. 순서는 play.json 의 bad). cured: 가루를 넣은 술(넣는 장면은 고아석에서 scrape() 가 넘어와 튼다). dry: 비운 뒤에는 빈 잔
 function stags(o,J){const[off,sip,on]=o.states,q=o.seq;return{
@@ -136,10 +136,11 @@ window.GUEST={
  // 움직이는 도중에 카드를 닫아도 한 일은 한 것으로 친다. 돌을 막 들었을 때만 도로 놓은 것으로 친다
  cut(n,w){if(w==SCRAPE)R.left.goa={...TEA};else if(['stag','goa','assay','root'].includes(n))this.did(n,w)},
  asleep(){return st.busy},
+ over(x,n){if(cloth&&n=='room')x.drawImage(...cloth,720,450,0,0,720,450)},
  draw(x,n){shelf(x,n);if(n=='room')mirror(x);if(n=='room'&&dawn){const y=veil.getContext('2d');y.drawImage(views.find(v=>v.n=='room').noon,0,0);shelf(y,n,true);mirror(y,true);x.globalAlpha=dawn;x.drawImage(veil,0,0);x.globalAlpha=1}
   if(n!='room'||!light)return;   // 열린 문에서 들어온 낮빛이 바닥과 장식장 아래에 닿는다
   x.fillStyle='#e6dcae';for(const[a,g]of[[.10,0],[.13,9]]){for(let y=310;y<450;y++){x.globalAlpha=a*light*(y<408?.4:1.1);const s=y<408?0:(y-408)*.9,w=(y<408?62:62+s)-g;x.fillRect(Math.round(360-w),y,Math.round(w*2),1)}}x.globalAlpha=1},
- async start(r){R=r;EYE.start(r);r.pics.closed=r.load(D+'curtain.png');addEventListener('resize',()=>seated&&seat(seated));const I=await info,F=await r.reel(),tea=F.goa;for(const k of['assay','root','mirror','goa']){F[k]=I[k];for(const l of['moon','lit'])r.pics[k+'_'+l]=k=='mirror'?glass(l):r.load(D+k+'_'+l+'.png')}
+ async start(r){R=r;EYE.start(r);cloths('day');addEventListener('resize',()=>seated&&seat(seated));const I=await info,F=await r.reel(),tea=F.goa;for(const k of['assay','root','mirror','goa']){F[k]=I[k];for(const l of['moon','lit'])r.pics[k+'_'+l]=k=='mirror'?glass(l):r.load(D+k+'_'+l+'.png')}
   // 낮에는 차를 마실 수 없다(긁어 타 보기만). 마시게 두면 밤을 거치지 않고 나갈 수 있다. 밤이 되면 night() 가 마시는 장면을 넣는다
   reels=F;info_=I;if(this.day)F.goa={...tea,keep:1};
   if(this.day){r.pics.mirror_lit=glass('day');sun=r.PLAY[SUN][1];r.PLAY[SUN][1]=SUNDAY}
@@ -151,9 +152,7 @@ window.GUEST={
   r.PLAY[ASSAY]=['assay','사진: Wellcome Collection, CC BY 4.0'];
   r.PLAY[ROOT]=['root','사진: Wellcome Collection, CC BY 4.0'];r.PLAY.oMirror=['mirror',''];
   this.view=()=>r.low;
-  if(new URLSearchParams(location.search).has('in')){hall.classList.remove('on');return}   // 비밀 문으로 이미 걸어 들어온 손님(비밀문.js)
-  const p=step('문','들어가기');await p;dark.style.opacity=1;hall.classList.remove('on');light=1;r.redraw();await dim(0,500);
-  for(let i=5;i>=0;i--){light=i/6;if(!i)light=0;r.redraw();await wait(r.still?0:110)}}};
+  hall.classList.remove('on')}};
 const out=Object.assign(document.createElement('button'),{textContent:'열린 문으로 나가기',hidden:true});out.id='out';$('#card').append(out);
 document.head.append(Object.assign(document.createElement('style'),{textContent:'#card #out{position:static;display:block;margin-top:16px;font-size:22px}#card #out[hidden]{display:none}'}));
 // 밤에 커튼 줄을 당기면 한 번 묻는다. 낮에는 묻지 않는다. 닫기, Esc, 바깥을 눌러 카드를 닫는 것은 머무르기와 같다
