@@ -6,8 +6,7 @@ const GU=window.GUEST;   // 환영의 잔(js/guest.js). 따로 연 페이지에�
 const calm=Q.has('still')||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const desktop=matchMedia('(min-width:900px) and (min-height:560px) and (hover:hover) and (pointer:fine)');
 const load=u=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=u}),json=async u=>(await fetch(u)).json();
-const [meta,bones,names,data]=await Promise.all([json('img/meta.json'),json('img/bones.json'),json('data/names.json'),json('data/items.json')]);
-bones.objs.forEach((o,i)=>meta.objs[bones.first+i]=o);meta.views.bones=bones.view;   // 골격 서랍(굽기/drawer.py)
+const [meta,names,data]=await Promise.all([json('img/meta.json'),json('data/names.json'),json('data/items.json')]);
 const W=meta.W,H=meta.H,items={};for(const x of data.items)items[x.id]=x;
 const bright=()=>lit||!!GU?.day;   // 낮(환영의 잔)에는 유물을 제 색 그림으로 보여 준다
 const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -51,27 +50,25 @@ function pick(e){const[ox,oy]=off(),y=Math.floor(oy+e.clientY*box.r/box.k),x0=Ma
  if(isOwl(id)&&(nap.busy||owl.busy||owl.away&&!(y>=owl.Q?.y+30)))id=0;   // 졸거나 나는 동안은 눌리지 않고, 날아간 뒤에는 통나무만 눌린다
  return{x,y,id}}
 const inCase=h=>cur.n=='room'&&h.x>230&&h.x<490&&h.y>160&&h.y<308&&(!h.id||meta.objs[h.id]?.kind=='item');
-const DR=[377,381,408,408],inDrawer=h=>cur.n=='room'&&!h.id&&h.x>=DR[0]&&h.x<DR[2]&&h.y>=DR[1]&&h.y<DR[3];   // 열다섯째 서랍 SCELETA
 const nm=id=>(window.KO?.items?.[id]?.[0]||items[id]?.title||'').replace(/ \(.*\)$/,'');
-const what=h=>{const o=meta.objs[h.id],g=GU?.what(o);if(g)return g;if(o?.kind=='candle')return lit?'촛불 끄기':'촛불 켜기';if(inCase(h))return'진열장으로 다가가기';if(inDrawer(h))return'골격 서랍 열기';if(o?.kind=='item')return nm(o.id);return o?names[o.id]?.[0]||'':''};
+const what=h=>{const o=meta.objs[h.id],g=GU?.what(o);if(g)return g;if(o?.kind=='candle')return lit?'촛불 끄기':'촛불 켜기';if(inCase(h))return'진열장으로 다가가기';if(o?.kind=='item')return nm(o.id);return o?names[o.id]?.[0]||'':''};
 const tip=$('#tip');
 function move(e){
  if(held){tip.classList.remove('on');cv.classList.remove('on');return}
  if(drag){const s=W-box.w;if(s>4){pan=Math.max(-.5,Math.min(.5,drag.p-(e.clientX-drag.x)*box.r/box.k/s));dirty=true}if(Math.abs(e.clientX-drag.x)>6)drag.moved=1}
- const h=pick(e),s=what(h),n=inDrawer(h)?-1:s&&!inCase(h)?h.id:0;if(isOwl(n))(GU?.day?pillow:wings)().catch(()=>{});if(n!=hov){hov=n;dirty=true}cv.classList.toggle('on',!!s);tip.textContent=s;tip.classList.toggle('on',!!s&&e.pointerType=='mouse');
+ const h=pick(e),s=what(h),n=s&&!inCase(h)?h.id:0;if(isOwl(n))(GU?.day?pillow:wings)().catch(()=>{});if(n!=hov){hov=n;dirty=true}cv.classList.toggle('on',!!s);tip.textContent=s;tip.classList.toggle('on',!!s&&e.pointerType=='mouse');
  tip.style.left=Math.min(e.clientX+18,innerWidth-tip.offsetWidth-10)+'px';tip.style.top=Math.max(e.clientY-40,6)+'px'}
 cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:pan};move(e)});
 addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.moved||e.target!=cv||next||fade<1)return;if(held)return held.eyes&&spot(e)||shut();const h=pick(e),o=meta.objs[h.id];
  if($('#card').classList.contains('on')){shut();if(o?.kind!='item'||cur.n=='room'&&!((owl.away||nap.on)&&isOwl(h.id)))return}
- if(GU?.click(o))return;if(o?.kind=='candle'){lit=!lit;dirty=true;move(e)}else if(inCase(h))go('case');else if(inDrawer(h))go('bones');else if(isOwl(h.id)){if(!owl.away&&!nap.on)card(o.id);GU?.day?doze():fly()}else if(o?.kind=='item')card(o.id)});
-let from='room';
-function go(n){land();if(n=='bones'&&cur.n!='bones')from=cur.n;next=n;hov=0;dirty=true;tip.classList.remove('on');shut()}
+ if(GU?.click(o))return;if(o?.kind=='candle'){lit=!lit;dirty=true;move(e)}else if(inCase(h))go('case');else if(isOwl(h.id)){if(!owl.away&&!nap.on)card(o.id);GU?.day?doze():fly()}else if(o?.kind=='item')card(o.id)});
+function go(n){land();next=n;hov=0;dirty=true;tip.classList.remove('on');shut()}
 function shut(){$('#card').classList.remove('on');putBack()}
 const link=(t,u)=>{const a=document.createElement('a');a.textContent=t;a.href=u;a.target='_blank';a.rel='noopener';return a};   // CC BY 유물은 출처와 라이선스로 이어 주고 고쳤다고 밝힌다
 function card(id){const i=items[id],k=window.KO?.items?.[id];if(!i)return;$('#card h2').textContent=k?.[0]||i.title;$('#story').textContent=k?.[2]||i.story||'';
  const d=$('#card dl');d.textContent='';for(const[a,b]of[['연대',i.date],['재질',i.medium],['크기',i.cm+' cm'],['소장처',i.museum_short],['이용',i.licence]])if(b&&!/^(not applicable|unknown)/i.test(b)){const t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;if(/^CC BY/.test(i.licence)){if(a=='소장처')v.replaceChildren(link(b,i.object_page_url));if(a=='이용')v.replaceChildren(link(b,'https://creativecommons.org/licenses/by/4.0/'),', 도트로 다시 그림')}d.append(t,v)}
  $('#card').classList.add('on');$('#card').scrollTop=0;tip.classList.remove('on');hold(id)}
-$('#x').onclick=shut;$('#back').onclick=()=>go(cur.n=='bones'&&from=='case'?'case':'room');$('#bones').onclick=()=>go('bones');addEventListener('keydown',e=>{if(e.key=='Escape')$('#card').classList.contains('on')?shut():cur.n!='room'&&$('#back').click()});
+$('#x').onclick=shut;$('#back').onclick=()=>go('room');addEventListener('keydown',e=>{if(e.key=='Escape')$('#card').classList.contains('on')?shut():cur.n!='room'&&$('#back').click()});
 // 가까이 들고 만져 보는 유물. 카드를 닫으면 제자리로 돌아간다
 const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노려보는 얼굴이 원래 새겨진 표정이다.'],commons_wellcome_L0035633:['eyes','런던의 W. 핼퍼드가 만든 유리 눈이다. 흰 유리에 붉은 핏줄까지 넣었고, 눈동자 색도 여러 가지다.'],met_194166:['watch','바늘은 하나뿐이고 지금 시각을 가리킨다.'],si_nmnheducation_11038228:['butterfly','날개를 접으면 뒷면이 마른 잎처럼 보인다.'],met_193544:['stag',''],
  nml_d545:['fox','사진 속 두개골은 이빨이 위로 가게 뒤집혀 있다. 바로 세우고 떨어져 있던 아래턱을 맞춘다.'],
@@ -91,12 +88,9 @@ const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노�
  met_843878:['orpheus',''],
  met_188849:['sundial','펴면 팽팽해지는 실이 그림자를 드리워 시각을 알려 준다. 달밤에는 쓸모가 없지만, 촛불을 켜면 그림자가 생긴다.'],
  met_923639:['astrolabe','맨 앞의 별자리판이 한 바퀴 돌면 하루가 지난다. 그 밑에는 위도에 맞춰 갈아 끼우는 판이 겹쳐 있다.'],
- umnh_smilodon:['smilodon',''],
  naturalis_dodo:['dodo','살아 있는 도도가 어떻게 움직였는지는 아무도 모른다.'],
- 'nml_1963-173-194':['penguin','몸을 좌우로 흔들며 걷는다.'],
  'fmnh_larus-marinus':['gull','날개는 위팔뼈, 가는 노뼈와 굵은 자뼈, 손바닥뼈, 구멍 뚫린 손가락뼈로 이어진다. 손목에 달린 뾰족한 것은 엄지뼈다.'],
  'nml_1980-244':['armadillo',''],
- 'nml_26-9-1860-1':['badger',''],
  'nml_1979-95':['echidna','긴 주둥이로 흙을 뒤져 개미를 찾는다.'],
  'fmnh_aegolius-funereus':['owl','올빼미는 눈을 굴리지 못하는 대신 고개를 뒤로 돌린다.']};
 const hv=$('#held'),hc=hv.querySelector('canvas'),hx=hc.getContext('2d'),pics={};let held=null,left={},film=null,want=0;
@@ -168,12 +162,11 @@ function draw(t){
  lx.globalAlpha=1;lx.drawImage(cur.a,0,lit?-H:0);
  if(cur.n=='room')perch(lx);
  GU?.draw(lx,cur.n);
- if(hov<0){lx.fillStyle='#f2cf78';const[a,b,c,d]=DR;lx.fillRect(a,b,c-a,1);lx.fillRect(a,d-1,c-a,1);lx.fillRect(a,b,1,d-b);lx.fillRect(c-1,b,1,d-b)}
  if(hov>0){lx.fillStyle='#f2cf78';const b=cur.boxes[hov],gone=owl.away&&isOwl(hov),down=nap.on&&isOwl(hov),is=i=>gone?logAt(i%W,Math.floor(i/W)):(down?restAt(i%W,Math.floor(i/W)):null)??cur.id[i]==hov;if(b)for(let y=Math.max(0,b[2]-1);y<Math.min(H,b[4]+1);y++)for(let x=Math.max(0,b[1]-1);x<Math.min(W,b[3]+1);x++){const i=y*W+x;
   if(!is(i)&&((x&&is(i-1))||(x<W-1&&is(i+1))||(y&&is(i-W))||(y<H-1&&is(i+W))))lx.fillRect(x,y,1,1)}}
  if(lit)cur.flames.forEach((f,n)=>{const p=FL[calm?0:(t+n*2)%3];p.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!='.'){lx.fillStyle=FC[c];lx.fillRect(Math.round(f[0])-2+x,Math.round(f[1])-7+y,1,1)}}))});
  GU?.over?.(lx,cur.n);
- if(held){const b=cur.boxes[held.oid],I=cur.id;lx.fillStyle=cur.n!='bones'?'#0d0a10':bright()?'#5b5046':'#40434b';if(b)for(let y=b[2];y<b[4];y++)for(let x=b[1];x<b[3];x++)if(I[y*W+x]==held.oid)lx.fillRect(x,y,1,1);   // 꺼내 든 동안 놓여 있던 자리는 비운다
+ if(held){const b=cur.boxes[held.oid],I=cur.id;lx.fillStyle='#0d0a10';if(b)for(let y=b[2];y<b[4];y++)for(let x=b[1];x<b[3];x++)if(I[y*W+x]==held.oid)lx.fillRect(x,y,1,1);   // 꺼내 든 동안 놓여 있던 자리는 비운다
   lx.fillStyle='#0a0810';lx.globalAlpha=held.eyes?.5:.72;lx.fillRect(0,0,W,H);lx.globalAlpha=1}
  if(fade<1){lx.fillStyle='#0a0810';lx.globalAlpha=1-fade;lx.fillRect(0,0,W,H)}
  // 도트가 고르게 보이도록 정수배로 키운 다음 화면 크기로 맞춘다
@@ -182,7 +175,7 @@ function draw(t){
  out.imageSmoothingEnabled=q!=box.k;out.imageSmoothingQuality='high';out.drawImage(big,ox*q,oy*q,box.w*q,box.h*q,0,0,cv.width,cv.height)}
 let last=0,step=-1,busy=false;
 async function frame(ms){requestAnimationFrame(frame);if(ms-last<45||busy)return;const df=Math.min(1,Math.ceil((ms-last)/50)*.25);last=ms;
- if(next){fade-=df;dirty=true;if(fade<=0){const n=next;fade=0;busy=true;cur=await view(n);busy=false;next=null;pan=0;document.body.classList.toggle('case',n!='room');document.body.classList.toggle('bones',n=='bones');$('#back').textContent=n=='bones'?'서랍 닫기':'방으로 돌아가기'}}else if(fade<1){fade=Math.min(1,fade+df);dirty=true}
+ if(next){fade-=df;dirty=true;if(fade<=0){const n=next;fade=0;busy=true;cur=await view(n);busy=false;next=null;pan=0;document.body.classList.toggle('case',n!='room');}}else if(fade<1){fade=Math.min(1,fade+df);dirty=true}
  const t=Math.floor(ms/170);if(lit&&!calm&&cur.flames.length&&t!=step)dirty=true;step=t;if(dirty){dirty=false;draw(t)}}
 requestAnimationFrame(frame);window.__dot={go,card,get held(){return held},get cur(){return cur.n},pick,meta,owl,nap};
 GU?.start({go,card,shut,PLAY,pics,reel,load,json,left,still:calm,redraw(){dirty=true},land,dark(){land();owl.away=nap.on=false;nap.f=0;lit=false;dirty=true},set pan(v){pan=Math.max(-.5,Math.min(.5,v));dirty=true},get view(){return cur.n},get lit(){return lit},get low(){return low},get scale(){return box.k/box.r},get fitRoom(){return desktop.matches}});

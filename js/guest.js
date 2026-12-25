@@ -99,9 +99,8 @@ window.GUEST={
  tint:(im,n)=>DYE.tint(im,n),see:low=>EYE.see(low),unslip:(x,y)=>EYE.unslip(x,y),
  async place(v,m){META=m.meta;
   info??=m.json(D+'cup.json');const I=await info;
-  // 낮 그림은 위아래(촛불 꺼짐, 켜짐)가 같다. 서랍 속은 촛불 켠 그림이 제 색이라 그것을 쓴다
+  // 낮 그림은 위아래(촛불 꺼짐, 켜짐)가 같다
   const dc=m.sheet(m.W,m.H*2),dx=dc.getContext('2d'),turn=()=>{v.dusk=v.a;v.noon=dc;if(this.day)v.a=dc;views.push(v);return v};
-  if(v.n=='bones'){for(const y of[0,m.H])dx.drawImage(v.a,0,m.H,m.W,m.H,0,y,m.W,m.H);return turn()}
   const di=await m.load(DAY+{room:'room',case:'case'}[v.n]+'.png').then(im=>DYE.tint(im,v.n+'_day'));v.a=await DYE.tint(v.a,v.n);for(const y of[0,m.H])dx.drawImage(di,0,y);
   const c=m.sheet(m.W,m.H*2),x=c.getContext('2d');x.drawImage(v.a,0,0);v.boxes={...v.boxes};
   const nth=(id,kind)=>{let n=m.meta.objs.findIndex(o=>o?.id==id);if(n<0){n=m.meta.objs.length;while(n in m.meta.objs)n++;m.meta.objs[n]={id,kind}}return n};
