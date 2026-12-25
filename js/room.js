@@ -1,4 +1,4 @@
-/* 도트 방. 미리 그린 도트 그림(bake3)을 그대로 보여 준다. 저절로 움직이는 것은 켜 둔 촛불의 불꽃뿐.
+/* 도트 방. 미리 그린 도트 그림(bake3)을 그대로 보여 준다. 저절로 움직이는 것은 켜 둔 촛불의 불꽃과, 시계에서 꺼낸 지구(js/orb.js)뿐.
    PLAY 의 유물은 가까이 들고 누를 때만 움직인다(장면은 bake3/play, 굽기/play.py 가 만든다). 의안 상자의 눈만 커서를 따라 움직인다 */
 (async()=>{
 const $=s=>document.querySelector(s),cv=$('#c'),out=cv.getContext('2d',{alpha:false}),Q=new URLSearchParams(location.search);
@@ -91,19 +91,23 @@ const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노�
  naturalis_dodo:['dodo','살아 있는 도도가 어떻게 움직였는지는 아무도 모른다.'],
  'fmnh_larus-marinus':['gull','날개는 위팔뼈, 가는 노뼈와 굵은 자뼈, 손바닥뼈, 구멍 뚫린 손가락뼈로 이어진다. 손목에 달린 뾰족한 것은 엄지뼈다.'],
  'nml_1980-244':['armadillo',''],
+ met_785846:['orrery','렌즈가 없어도, 날씨가 흐려도 방 안에서 하늘의 움직임을 볼 수 있는 기계다. 오를레앙 공작의 시계공이 1790년에 만들었다. 공작은 사촌 루이 16세의 처형에 찬성했고, 1793년에 자신도 단두대에서 처형되었다.'],
  'nml_1979-95':['echidna','긴 주둥이로 흙을 뒤져 개미를 찾는다.'],
  'fmnh_aegolius-funereus':['owl','올빼미는 눈을 굴리지 못하는 대신 고개를 뒤로 돌린다.']};
 const hv=$('#held'),hc=hv.querySelector('canvas'),hx=hc.getContext('2d'),pics={};let held=null,left={},film=null,want=0;
 const pic=n=>pics[n]??=load(`img/play/${n}.png`),reel=()=>film??=json('img/play/play.json');
+const OB=ORB({load,calm,bright,held:()=>held,view:()=>cur.n,scale:()=>box.k/box.r,redraw(){dirty=true},show:()=>paint(),shelf:()=>spotAt(meta.objs.findIndex(o=>o?.id=='met_785846'))});   // 태양계 모형 시계의 지구(js/orb.js)
+function paint(){show();if(held?.o.orb){const q=hc.width/held.F.w;hx.setTransform(q,0,0,q,0,0);OB.patch(hx,held,bright()?1:0)}}
 function fit(){if(!held)return;const F=held.F,narrow=innerWidth<=960,w=narrow?innerWidth:innerWidth-510,h=narrow?innerHeight*.44*F.h/(held.o.low||300):innerHeight,k=Math.min(box.k/box.r,w/F.w,h/F.h),q=Math.ceil(k*box.r);
- hc.width=F.w*q;hc.height=F.h*q;hv.style.width=F.w*k+'px';hv.style.height=F.h*k+'px';hv.style.left=(w-F.w*k)/2+'px';hv.style.top=narrow?'0':'auto';hv.style.bottom=narrow?'auto':'0';show()}
+ hc.width=F.w*q;hc.height=F.h*q;hv.style.width=F.w*k+'px';hv.style.height=F.h*k+'px';hv.style.left=(w-F.w*k)/2+'px';hv.style.top=narrow?'0':'auto';hv.style.bottom=narrow?'auto':'0';paint()}
 async function hold(id){const p=PLAY[id],me=++want;$('#note').textContent=p?.[1]||'';if(!p)return;if(p[0]=='eyes')return holdEyes(id,me);
  const[F,a,b,c,d]=await Promise.all([reel(),...['moon','lit'].flatMap(l=>[pic(p[0]+'_'+l),pic('shelf_'+l)])]);if(me!=want)return;
  const B=F[p[0]].ball&&await Promise.all(['moon','lit'].map(l=>pic(p[0]+'_ball_'+l)));if(me!=want)return;
  const K=F[p[0]].sky&&await Promise.all(['moon','lit'].map(l=>Promise.all(['ball','hand','sun'].map(q=>pic(p[0]+'_'+q+'_'+l)))));if(me!=want)return;
+ if(F[p[0]].orb)await OB.ready(F[p[0]].orb);if(me!=want)return;
  held={B,K,day:0,year:0,n:p[0],oid:meta.objs.findIndex(o=>o?.id==id),F,o:F[p[0]],f:left[p[0]]?.f??F[p[0]].first,s:left[p[0]]?.s??0,dx:0,flip:0,busy:false,a:[a,c],shelf:[b,d]};hov=0;document.body.classList.add('held');fit();word();dirty=true}
 function putBack(){want++;if(!held)return;const o=held.o,n=o.states.length;if(o.keep)left[held.n]={s:held.s,f:held.busy?o.seq[o.states[(held.s+n-1)%n]].at(-1)[0]:held.f};   // 카메오는 마지막 표정이 남는다
- const n_=held.n,w=held.busy&&o.states[(held.s+n-1)%n];held=null;document.body.classList.remove('held');dirty=true;if(w)GU?.cut?.(n_,w)}   // cut: 움직이는 도중에 카드를 닫았다
+ const n_=held.n,w=held.busy&&o.states[(held.s+n-1)%n];held=null;document.body.classList.remove('held');dirty=true;if(w&&o.orb)OB.cut(o,w);if(w)GU?.cut?.(n_,w)}   // cut: 움직이는 도중에 카드를 닫았다
 function word(){const w=held.o.states[held.s];if(!held.busy)hv.setAttribute('aria-label',$('#card h2').textContent+(w?', '+w:''))}   // 누르면 무엇이 되는지는 화면에 적지 않고 화면 낭독기에만 알린다
 function show(){if(held.eyes)return showEyes();const{F,o,n,a,shelf}=held,S=o.sky&&heaven(o.sky),f=S?.f??GU?.frame?.(held.n,held.f)??held.f,L=bright()?1:0,q=hc.width/F.w;hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hc.width,hc.height);hx.setTransform(q,0,0,q,0,0);hx.imageSmoothingEnabled=false;
  if(o.shelf)hx.drawImage(shelf[L],0,0);if(o.ball)ball(o.ball,held.B[L],held.dx);S?.under(held.K[L]);if(held.flip)hx.transform(-1,0,0,1,F.w,0);hx.drawImage(a[L],f%o.cols*F.w,Math.floor(f/o.cols)*F.h,F.w,F.h,o.ball?0:held.flip?-held.dx:held.dx,0,F.w,F.h);if(o.hand&&f in o.hand)hand(o.dial,o.hand[f],bright()?['#2a1a12','#eccb72','#b07f30']:['#211a1c','#c3b184','#8a7550']);S?.over(held.K[L]);if(o.clock)hands(o.clock,held.dx,bright()?['#3a2a26','#8a4a18']:['#2e2a34','#685450'])}
@@ -154,13 +158,13 @@ function eye([cx,cy,r],[gx,gy],C,I,i){const gz=Math.sqrt(1-gx*gx-gy*gy),l=Math.h
   else if(A>.72)for(let n=0;n<7;n++){const h=n*.9+i*.37+Math.sin(A*7+n*2)*.13,m=Math.abs(((ph-h)%6.283+9.425)%6.283-3.1416);if(m*Math.sin(A)*r<.5&&A>.72+(n%3)*.16){c=C.vein[0];break}}
   dot(a,b,c)}
  const h=Math.round(r*.36);for(const[a,b]of[[0,0],[1,0],[0,1],[1,1],[2,0],[-1,1]])dot(a-h,b-h-2,C.glint[0])}
-hv.onclick=async()=>{const g=held;if(!g||g.busy)return;if(g.eyes)return stare();const w=g.o.states[g.s],q=g.o.seq[w];g.busy=true;g.s=(g.s+1)%g.o.states.length;word();
- if(g.o.sky)await spin(g,g.s?'day':'year');else for(const[f,ms,dx=0,flip=0]of calm?[...g.o.still?.[w]??[],q.at(-1)]:q){if(held!=g)return;g.f=f;g.dx=dx;g.flip=flip;show();if(ms)await new Promise(r=>setTimeout(r,ms))}if(held==g){g.busy=false;word();GU?.did(g.n,w)}};
+hv.onclick=async()=>{const g=held;if(!g||g.busy||g.o.orb&&OB.flying())return;if(g.eyes)return stare();const w=g.o.states[g.s],q=g.o.seq[w];g.busy=true;g.s=(g.s+1)%g.o.states.length;word();
+ if(g.o.orb)await OB.play(g,w,()=>held==g);else if(g.o.sky)await spin(g,g.s?'day':'year');else for(const[f,ms,dx=0,flip=0]of calm?[...g.o.still?.[w]??[],q.at(-1)]:q){if(held!=g)return;g.f=f;g.dx=dx;g.flip=flip;show();if(ms)await new Promise(r=>setTimeout(r,ms))}if(held==g){g.busy=false;word();GU?.did(g.n,w)}};
 // 불꽃 세 장. 1 붉은 끝, 2 주황, 3 노란 심
 const FL=[['..1..','..1..','.12..','.122.','.232.','.232.','..2..'],['.....','..1..','..21.','.122.','.232.','.232.','..2..'],['..1..','..1..','..21.','.221.','.232.','.232.','..2..']],FC=[,'#b8481c','#f0962e','#fff0b4'];
 function draw(t){
  lx.globalAlpha=1;lx.drawImage(cur.a,0,lit?-H:0);
- if(cur.n=='room')perch(lx);
+ if(cur.n=='room')perch(lx);OB.shelf(lx,cur.n,GU?.day?2:lit?1:0);
  GU?.draw(lx,cur.n);
  if(hov>0){lx.fillStyle='#f2cf78';const b=cur.boxes[hov],gone=owl.away&&isOwl(hov),down=nap.on&&isOwl(hov),is=i=>gone?logAt(i%W,Math.floor(i/W)):(down?restAt(i%W,Math.floor(i/W)):null)??cur.id[i]==hov;if(b)for(let y=Math.max(0,b[2]-1);y<Math.min(H,b[4]+1);y++)for(let x=Math.max(0,b[1]-1);x<Math.min(W,b[3]+1);x++){const i=y*W+x;
   if(!is(i)&&((x&&is(i-1))||(x<W-1&&is(i+1))||(y&&is(i-W))||(y<H-1&&is(i+W))))lx.fillRect(x,y,1,1)}}
