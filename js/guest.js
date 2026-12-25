@@ -26,7 +26,7 @@ const glass=l=>R.load(D+`mirror_${l}.png`).then(im=>DYE.tint(im,'mirror_'+l));
 async function leave(list){st.busy=true;for(const n of list){const p=step(n,n==1?'다시 들어가기':'나가기');await dim(0,240);await p;await dim(1,240)}location.reload()}
 // 묶인 커튼이 풀려 드리워지고 그 천이 가운데로 닫힌다. 장면 32개(4칸씩), 그림은 굽기/hand_closed.py. 방 그림 위에 얹으므로 어긋난 눈에는 커튼도 어긋나 보인다
 let cloth=null;const cloths=(...l)=>{for(const n of l)R.pics["curtain_"+n]??=R.load(D+`curtain_${n}.png`).then(im=>createImageBitmap(im))};   // 큰 그림이라 미리 풀어 둔다. 당길 때 풀면 첫 장면이 멈칫한다
-async function curtain(){st.busy=true;const im=await R.pics['curtain_'+(window.GUEST.day?'day':R.lit?'lit':'moon')];
+async function curtain(){st.busy=true;R.land();const im=await R.pics['curtain_'+(window.GUEST.day?'day':R.lit?'lit':'moon')];
  for(let k=R.still?31:0;k<32;k++){cloth=[im,k%4*720,(k>>2)*450];R.redraw();await wait(55)}
  await wait(500);await dim(1,400);cloth=null;R.redraw();home?home(true):location.href='../wunderkammer/'}   // 링크로 바로 온 손님은 원본 사이트로 나간다
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});   // 나간 뒤 브라우저의 뒤로 가기로 오면 새로 시작한다
@@ -96,7 +96,7 @@ new MutationObserver(()=>{const o=window.__dot?.held?.o,h=$('#held'),mute=o?.sta
 const BOX={[ASSAY]:[152,140,174,174],[GOA]:[256,373,287,413],[STAG]:[581,97,635,174],[ROOT]:[544,110,568,174]};
 window.GUEST={
  day:true,
- see:low=>EYE.see(low),unslip:(x,y)=>EYE.unslip(x,y),
+ tint:(im,n)=>DYE.tint(im,n),see:low=>EYE.see(low),unslip:(x,y)=>EYE.unslip(x,y),
  async place(v,m){META=m.meta;
   info??=m.json(D+'cup.json');const I=await info;
   // 낮 그림은 위아래(촛불 꺼짐, 켜짐)가 같다. 서랍 속은 촛불 켠 그림이 제 색이라 그것을 쓴다
