@@ -180,6 +180,8 @@ async function arrived(){if(preview)return;
 async function forward(piece){piece.querySelector('.tag').style.display='none';measure();
  const im=piece.querySelector('img').getBoundingClientRect();V.key={x:im.x,y:im.y,w:im.width,h:im.height};
  cv.classList.add('on');frame.inert=true;cam={line:0,wood:0,open:0};if(preview)dot.src=GO;cv.focus?.();
+ // inert restyles and repaints the whole room, which stalls the screen for about 0.1s; let that pass before the first line is drawn.
+ await wait(200);
  await run(2600,t=>cam.line=t);await wait(200);
  const k0=[V.key.x+V.key.w/2,V.key.y],h=V.key.h;cam.key=()=>keyAt(...k0,0);paint();piece.style.visibility='hidden';
  await run(1100,t=>{const e=smooth(t);cam.key=(X,Y)=>keyAt(lerp(k0[0],X(HOLE[0]),e),lerp(k0[1],Y(HOLE[1])-h,e)-Math.sin(t*Math.PI)*9*V.s,Math.sin(e*Math.PI)*.22)});
