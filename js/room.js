@@ -71,7 +71,7 @@ function card(id){const i=items[id],k=window.KO?.items?.[id];if(!i)return;$('#ca
 $('#x').onclick=shut;$('#back').onclick=()=>go('room');addEventListener('keydown',e=>{if(e.key=='Escape')$('#card').classList.contains('on')?shut():cur.n!='room'&&$('#back').click()});
 // 가까이 들고 만져 보는 유물. 카드를 닫으면 제자리로 돌아간다
 const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노려보는 얼굴이 원래 새겨진 표정이다.'],commons_wellcome_L0035633:['eyes','런던의 W. 핼퍼드가 만든 유리 눈이다. 흰 유리에 붉은 핏줄까지 넣었고, 눈동자 색도 여러 가지다.'],met_194166:['watch','바늘은 하나뿐이고 지금 시각을 가리킨다.'],si_nmnheducation_11038228:['butterfly','날개를 접으면 뒷면이 마른 잎처럼 보인다.'],met_193544:['stag',''],
- nml_d545:['fox','사진 속 두개골은 이빨이 위로 가게 뒤집혀 있다. 바로 세우고 떨어져 있던 아래턱을 맞춘다.'],
+ nml_d545:['fox','소장처 사진에는 이빨이 보이도록 뒤집힌 두개골 옆에 아래턱이 따로 놓여 있다. 살아 있을 때는 이렇게 맞물려 있었다.'],
  si_nmnheducation_10845051:['monkey',''],
  si_nmnheducation_10026786:['bat','따로 놓인 V자 뼈가 아래턱이다. 뒤집어 머리뼈 밑에 넣으면 제자리에 맞는다.'],
  si_lamprey:['lamprey','온몸을 물결처럼 굽혀 헤엄친다.'],
