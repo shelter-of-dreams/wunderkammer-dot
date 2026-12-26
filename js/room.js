@@ -105,12 +105,13 @@ async function hold(id){const p=PLAY[id],me=++want;$('#note').textContent=p?.[1]
  const B=F[p[0]].ball&&await Promise.all(['moon','lit'].map(l=>pic(p[0]+'_ball_'+l)));if(me!=want)return;
  const K=F[p[0]].sky&&await Promise.all(['moon','lit'].map(l=>Promise.all(['ball','hand','sun'].map(q=>pic(p[0]+'_'+q+'_'+l)))));if(me!=want)return;
  if(F[p[0]].orb)await OB.ready(F[p[0]].orb);if(me!=want)return;
- held={B,K,day:0,year:0,n:p[0],oid:meta.objs.findIndex(o=>o?.id==id),F,o:F[p[0]],f:left[p[0]]?.f??F[p[0]].first,s:left[p[0]]?.s??0,dx:0,flip:0,busy:false,a:[a,c],shelf:[b,d]};hov=0;document.body.classList.add('held');fit();word();dirty=true}
-function putBack(){want++;if(!held)return;const o=held.o,n=o.states.length;if(o.keep)left[held.n]={s:held.s,f:held.busy?o.seq[o.states[(held.s+n-1)%n]].at(-1)[0]:held.f};   // 카메오는 마지막 표정이 남는다
- const n_=held.n,w=held.busy&&o.states[(held.s+n-1)%n];held=null;document.body.classList.remove('held');dirty=true;if(w&&o.orb)OB.cut(o,w);if(w)GU?.cut?.(n_,w)}   // cut: 움직이는 도중에 카드를 닫았다
-function word(){const w=held.o.states[held.s];if(!held.busy)hv.setAttribute('aria-label',$('#card h2').textContent+(w?', '+w:''))}   // 누르면 무엇이 되는지는 화면에 적지 않고 화면 낭독기에만 알린다
+ held={B,K,day:0,year:0,n:p[0],oid:meta.objs.findIndex(o=>o?.id==id),F,o:F[p[0]],f:GU?.rest?.(p[0])??left[p[0]]?.f??F[p[0]].first,s:left[p[0]]?.s??0,dx:0,flip:0,busy:false,a:[a,c],shelf:[b,d]};hov=0;document.body.classList.add('held');fit();word();dirty=true}
+function putBack(){want++;if(!held)return;const o=held.o;if(o.keep)left[held.n]={s:held.s,f:held.busy?held.q.at(-1)[0]:held.f};   // 카메오는 마지막 표정이 남는다
+ const n_=held.n,w=held.busy&&held.w;held=null;GU?.tools?.();document.body.classList.remove('held');dirty=true;if(w&&o.orb)OB.cut(o,w);if(w)GU?.cut?.(n_,w)}   // cut: 움직이는 도중에 카드를 닫았다
+const todo=()=>GU?.next?.(held.n)??held.o.states[held.s];   // 다음에 누르면 할 일. 놀이판에서는 손님이 한 일에 따라 guest.js 가 정한다
+function word(){GU?.tools?.();const w=todo();if(!held.busy)hv.setAttribute('aria-label',$('#card h2').textContent+(w?', '+w:''))}   // 누르면 무엇이 되는지는 화면에 적지 않고 화면 낭독기에만 알린다
 function show(){if(held.eyes)return showEyes();const{F,o,n,a,shelf}=held,S=o.sky&&heaven(o.sky),f=S?.f??GU?.frame?.(held.n,held.f)??held.f,L=bright()?1:0,q=hc.width/F.w;hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hc.width,hc.height);hx.setTransform(q,0,0,q,0,0);hx.imageSmoothingEnabled=false;
- if(o.shelf)hx.drawImage(shelf[L],0,0);if(o.ball)ball(o.ball,held.B[L],held.dx);S?.under(held.K[L]);if(held.flip)hx.transform(-1,0,0,1,F.w,0);hx.drawImage(a[L],f%o.cols*F.w,Math.floor(f/o.cols)*F.h,F.w,F.h,o.ball?0:held.flip?-held.dx:held.dx,0,F.w,F.h);if(o.hand&&f in o.hand)hand(o.dial,o.hand[f],bright()?['#2a1a12','#eccb72','#b07f30']:['#211a1c','#c3b184','#8a7550']);S?.over(held.K[L]);if(o.clock)hands(o.clock,held.dx,bright()?['#3a2a26','#8a4a18']:['#2e2a34','#685450'])}
+ if(o.shelf)hx.drawImage(shelf[L],0,0);if(o.ball)ball(o.ball,held.B[L],held.dx);S?.under(held.K[L]);GU?.under?.(hx,n,held.f,L);if(held.flip)hx.transform(-1,0,0,1,F.w,0);hx.drawImage(a[L],f%o.cols*F.w,Math.floor(f/o.cols)*F.h,F.w,F.h,o.ball?0:held.flip?-held.dx:held.dx,0,F.w,F.h);GU?.top?.(hx,n,held.f,L);if(o.hand&&f in o.hand)hand(o.dial,o.hand[f],bright()?['#2a1a12','#eccb72','#b07f30']:['#211a1c','#c3b184','#8a7550']);S?.over(held.K[L]);if(o.clock)hands(o.clock,held.dx,bright()?['#3a2a26','#8a4a18']:['#2e2a34','#685450'])}
 // 우라니아의 천구. 10분에 한 칸(72칸에 한 바퀴)이고 지금 시각이 지시봉 끝에 온다. 장면의 셋째 수(d)는 거기서 더 돌아간 칸
 function ball(b,im,d){const t=new Date,p=(t.getHours()%12*6+Math.floor(t.getMinutes()/10)+d)%b.n;hx.drawImage(im,p%b.cols*b.w,Math.floor(p/b.cols)*b.w,b.w,b.w,b.x,b.y,b.w,b.w)}
 // 천구의의 하늘(굽기/play_globe.py). 별과 해와 시각판의 바늘이 지금 날짜와 시각에 놓인다. held.day 는 하루, held.year 는 한 해에서 지나간 몫(0~1)
@@ -158,8 +159,9 @@ function eye([cx,cy,r],[gx,gy],C,I,i){const gz=Math.sqrt(1-gx*gx-gy*gy),l=Math.h
   else if(A>.72)for(let n=0;n<7;n++){const h=n*.9+i*.37+Math.sin(A*7+n*2)*.13,m=Math.abs(((ph-h)%6.283+9.425)%6.283-3.1416);if(m*Math.sin(A)*r<.5&&A>.72+(n%3)*.16){c=C.vein[0];break}}
   dot(a,b,c)}
  const h=Math.round(r*.36);for(const[a,b]of[[0,0],[1,0],[0,1],[1,1],[2,0],[-1,1]])dot(a-h,b-h-2,C.glint[0])}
-hv.onclick=async()=>{const g=held;if(!g||g.busy||g.o.orb&&OB.flying())return;if(g.eyes)return stare();const w=g.o.states[g.s],q=g.o.seq[w];g.busy=true;g.s=(g.s+1)%g.o.states.length;word();
- if(g.o.orb)await OB.play(g,w,()=>held==g);else if(g.o.sky)await spin(g,g.s?'day':'year');else for(const[f,ms,dx=0,flip=0]of calm?[...g.o.still?.[w]??[],q.at(-1)]:q){if(held!=g)return;g.f=f;g.dx=dx;g.flip=flip;show();if(ms)await new Promise(r=>setTimeout(r,ms))}if(held==g){g.busy=false;word();GU?.did(g.n,w)}};
+hv.onclick=()=>{if(held)held.eyes?held.busy||stare():act(todo())};
+async function act(w){const g=held;if(!g||g.busy||!w||g.o.orb&&OB.flying())return;const q=g.o.seq[w],n=g.o.states.length,i=g.o.states.indexOf(w);g.busy=true;g.w=w;g.q=q;if(w==g.o.states[g.s])g.s=(g.s+1)%n;else if(i>=0)g.s=(i+1)%n;word();
+ if(g.o.orb)await OB.play(g,w,()=>held==g);else if(g.o.sky)await spin(g,g.s?'day':'year');else for(const[f,ms,dx=0,flip=0]of calm?[...g.o.still?.[w]??[],q.at(-1)]:q){if(held!=g)return;g.f=f;g.dx=dx;g.flip=flip;show();if(ms)await new Promise(r=>setTimeout(r,ms))}if(held==g){g.busy=false;word();GU?.did(g.n,w)}}
 // 불꽃 세 장. 1 붉은 끝, 2 주황, 3 노란 심
 const FL=[['..1..','..1..','.12..','.122.','.232.','.232.','..2..'],['.....','..1..','..21.','.122.','.232.','.232.','..2..'],['..1..','..1..','..21.','.221.','.232.','.232.','..2..']],FC=[,'#b8481c','#f0962e','#fff0b4'];
 function draw(t){
@@ -182,6 +184,6 @@ async function frame(ms){requestAnimationFrame(frame);if(ms-last<45||busy)return
  if(next){fade-=df;dirty=true;if(fade<=0){const n=next;fade=0;busy=true;cur=await view(n);busy=false;next=null;pan=0;document.body.classList.toggle('case',n!='room');}}else if(fade<1){fade=Math.min(1,fade+df);dirty=true}
  const t=Math.floor(ms/170);if(lit&&!calm&&cur.flames.length&&t!=step)dirty=true;step=t;if(dirty){dirty=false;draw(t)}}
 requestAnimationFrame(frame);window.__dot={go,card,get held(){return held},get cur(){return cur.n},pick,meta,owl,nap};
-GU?.start({go,card,shut,PLAY,pics,reel,load,json,left,still:calm,redraw(){dirty=true},land,dark(){land();owl.away=nap.on=false;nap.f=0;lit=false;dirty=true},set pan(v){pan=Math.max(-.5,Math.min(.5,v));dirty=true},get view(){return cur.n},get lit(){return lit},get low(){return low},get scale(){return box.k/box.r},get fitRoom(){return desktop.matches}});
+GU?.start({go,card,shut,PLAY,pics,reel,load,json,left,still:calm,act,show(){if(held&&!held.eyes){show();word()}},redraw(){dirty=true},land,dark(){land();owl.away=nap.on=false;nap.f=0;lit=false;dirty=true},set pan(v){pan=Math.max(-.5,Math.min(.5,v));dirty=true},get view(){return cur.n},get lit(){return lit},get low(){return low},get scale(){return box.k/box.r},get fitRoom(){return desktop.matches}});
 if(Q.get('view'))go(Q.get('view'));
 })();
