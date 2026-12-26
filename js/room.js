@@ -95,7 +95,7 @@ const PLAY={met_188900:['dragon',''],met_207268:['cameo','입을 벌리고 노�
  'nml_1979-95':['echidna','긴 주둥이로 흙을 뒤져 개미를 찾는다.'],
  'fmnh_aegolius-funereus':['owl','올빼미는 눈을 굴리지 못하는 대신 고개를 뒤로 돌린다.']};
 const hv=$('#held'),hc=hv.querySelector('canvas'),hx=hc.getContext('2d'),pics={};let held=null,left={},film=null,want=0;
-const pic=n=>pics[n]??=load(`img/play/${n}.png`),reel=()=>film??=json('img/play/play.json');
+const pic=n=>pics[n]??=load(`img/play/${n}.png`).catch(e=>{delete pics[n];throw e}),reel=()=>film??=json('img/play/play.json').catch(e=>{film=null;throw e});   // 못 받은 것은 담아 두지 않고 다음에 누를 때 다시 받는다
 const OB=ORB({load,calm,bright,held:()=>held,view:()=>cur.n,scale:()=>box.k/box.r,redraw(){dirty=true},show:()=>paint(),shelf:()=>spotAt(meta.objs.findIndex(o=>o?.id=='met_785846'))});   // 태양계 모형 시계의 지구(js/orb.js)
 function paint(){show();if(held?.o.orb){const q=hc.width/held.F.w;hx.setTransform(q,0,0,q,0,0);OB.patch(hx,held,bright()?1:0)}}
 function fit(){if(!held)return;const F=held.F,narrow=innerWidth<=960,w=narrow?innerWidth:innerWidth-510,h=narrow?innerHeight*.44*F.h/(held.o.low||300):innerHeight,k=Math.min(box.k/box.r,w/F.w,h/F.h),q=Math.ceil(k*box.r);
